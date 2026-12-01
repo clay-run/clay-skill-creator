@@ -42,5 +42,5 @@ Nothing is written outside Clay unless you ask for it.
 | `SKILL.md` | The skill: the interview, the decision rules, the build and test steps |
 | `references/` | Interview questions, a guide to every node in the workflow, reshaping recipes, CLI build and test steps |
 | `references/competitor_takeout_play.json` | Clay's workflow: 24 nodes, with prompts and code included and workspace ids replaced by placeholders |
-| `scripts/build_workflow.py` | Builds a template in your workspace. `--plan` previews the build without touching Clay |
+| `scripts/build_workflow.py` | Builds a template in your workspace. `--plan` previews and checks the build offline. `--check` also compares it with your workspace without changing anything |
 | `scripts/export_blueprint.py` | Turns any of your own Clay workflows into a template |

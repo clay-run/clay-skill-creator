@@ -15,8 +15,8 @@ Follow-ups:
 - What's stopped you so far? Usually data, time or tooling.
 - What would make an account a fit for it right now?
 
-**1c. Decide.** Say which play you'll build and why, in one line. Use the first rule that applies:
-1. A wanted play whose trigger and signals the data supports (check against section 2 before committing). Build it.
+**1c. Decide (provisionally).** Say which play you'll build and why, in one line. Treat it as a working pick: confirm or switch once section 2 shows what data they have. Use the first rule that applies:
+1. A wanted play whose trigger and signals the data is likely to support. Build it.
 2. A past play that worked. Rebuild it with sharper signals and per-contact copy.
 3. Neither. Propose two plays from the catalog in adapt.md that fit the data they have, and let them pick.
 
@@ -31,7 +31,7 @@ Then confirm the play in one sentence:
 - In a spreadsheet: import into Audiences, or source fresh.
 - None: "Do you want Clay to source them?" If yes, go to **2b**.
 
-**2b. ICP** (only when sourcing accounts):
+**2b. ICP** (when sourcing accounts, and for plays that start from a person, where it gates the person's new company). Turn each must-have into something a field or Clay data can check. "HR team of 5+" can't be checked directly, so ask what stands in for it, such as headcount or HR job postings:
 - Industry or vertical, employee range, geography (HQ or offices).
 - Must-have tech, or tech that rules an account out.
 - Business model or customer type, growth signals, exclusions (current customers, open opps, competitors).
@@ -62,6 +62,12 @@ Then ask: "Which enrichments do you want on each person (email, mobile, profile 
 ## 3. Output and voice
 
 **3a. Format.** State it rather than asking: each contact gets a LinkedIn connect note and DM, a cold email (subject + body) and a call package (opener, voicemail, 3 discovery questions, 3 objections with rebuttals, CTA). The account gets a plan and a call-sheet card.
+
+**3a2. What you sell.** The blueprint's prompts sell Clay, and every one of them gets rewritten around these answers. Ask:
+- "In one sentence, what does your product do, and for whom?"
+- "What are two or three results customers got, with a name or number you're allowed to use?" These replace the blueprint's proof points. Use only what the user confirms is approved for outbound.
+- "Where do customer outcomes live? A CRM field, a case-study list, a doc?" Plays that reference a past relationship (champion job change, win-back, expansion) need the outcome at *that* customer as an input, not a generic claim. If it isn't stored anywhere, the hook falls back to the product and the team they worked with, so say so.
+- "Which CTAs does this play offer, and which is the default?" These become `CTA_TRACKS` and the scoring step's CTA rule.
 
 **3b. Their best copy.** "Can you share your best-performing outbound: emails, LinkedIn messages, call talk tracks? Plus anything else that captures your voice: messaging docs, value props, case studies, objection handling."
 Ask what made each example work, then note:

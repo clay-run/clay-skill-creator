@@ -76,16 +76,27 @@ def main():
                           lambda m: "{{field:%s:%s}}" % fields[m.group(0)] if m.group(0) in fields else m.group(0), o)
         return o
 
+    def portable(n):
+        """Workspace-specific connections and functions become name placeholders."""
+        if n.get("authAccountId"):
+            n["authAccountId"] = "{{auth:%s}}" % ("anthropic" if str(n.get("agentModel", "")).startswith("claude") else "openai")
+        for t in n.get("tools") or []:
+            if t.get("toolType") == "clay_function" and t.get("tableId"):
+                t["tableId"] = "{{function:%s}}" % t["name"]
+        return n
+
     blueprint = {
         "name": name or graph.get("summary", {}).get("name") or wf,
         "placeholders": {
             "@<key>": "Another node in this file, resolved to its new node id at build time.",
-            "{{field:<entity>:<Field name>}}": "An Audiences field in the target workspace, resolved by name (created if missing).",
+            "{{field:<entity>:<Field name>}}": "An Audiences field in the target workspace, resolved by name. Written fields are created if missing; read fields must exist.",
+            "{{function:<Name>}}": "A Clay managed function, resolved by name in the target workspace.",
+            "{{auth:<type>}}": "The target workspace's AI connection of that type, Clay-managed first.",
         },
         "trigger_note": "build_workflow.py recreates the trigger as an audience_segment trigger on the --segment-id you pass (references/build.md).",
-        "nodes": [{"key": key[i], **scrub(nodes[i], top=True)} for i in order],
+        "nodes": [portable({"key": key[i], **scrub(nodes[i], top=True)}) for i in order],
     }
-    left = sorted(set(re.findall(r"audf_\w+|wfn_\w+|audseg_\w+", json.dumps(blueprint))))
+    left = sorted(set(re.findall(r"audf_\w+|wfn_\w+|audseg_\w+|aa_\w+|\bt_\w+", json.dumps(blueprint))))
     if left:
         print("warning: unresolved ids:", left[:10], file=sys.stderr)
     with open(path, "w") as fh:

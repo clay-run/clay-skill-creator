@@ -16,26 +16,38 @@ clay budgets list
 - Several: ask the user which one the play spends from. Never pick for them.
 - None (the list is empty): leave `--budget-id` off.
 
-## 3. The trigger segment
-```bash
-clay audiences list
-```
-- Use an existing account segment that matches the play's filter, or have the user create one in Clay. Example for the blueprint: competitor mentioned on a call in the last 90 days AND the account has an owner.
-- Trigger types (`clay workflows triggers create --help`):
-  - `audience_segment`: runs when an account joins the segment. This is the default.
-  - `audience_scheduled`: runs the segment on a schedule.
-  - `audience_signal`: runs when a Clay signal fires.
-- Test runs need a segment trigger.
-- Publishing a segment trigger can fire for every account already in the segment. Keep the workflow unpublished until the tests look right.
+## 3. The trigger
+Pick one:
+- **A segment** (`--segment-id`), the default. Runs when a record joins the segment.
+  ```bash
+  clay audiences list
+  ```
+  Use an existing segment that matches the play's filter, or have the user create one in Clay. Example for the blueprint: competitor mentioned on a call in the last 90 days AND the account has an owner.
+- **A signal** (`--signal-id`). Runs when a Clay signal fires, such as a job change, a new hire or funding.
+  ```bash
+  clay signals list
+  clay signals create --help
+  ```
+  Use the `signal.id` (`sig_…`), not the entry id. If the signal doesn't exist yet, create it with the user, or have them set it up in Clay.
+
+Pass `--entity-type CONTACT` when the trigger record is a person (adapt.md, plays that start from a person). The default is `ACCOUNT`.
+
+Publishing a segment trigger can fire for every record already in the segment. Keep the workflow unpublished until the tests look right.
 
 ## 4. Build
 ```bash
 python3 scripts/build_workflow.py play.json --plan
+python3 scripts/build_workflow.py play.json --check
 python3 scripts/build_workflow.py play.json --segment-id <audseg_…> [--budget-id <budget>] --name "<Play name>"
+python3 scripts/build_workflow.py play.json --signal-id <sig_…> --entity-type CONTACT --name "<Play name>"
 ```
-The script:
-- Creates any missing Audiences fields, as text.
-- Creates the workflow and the segment trigger.
+- `--plan` works offline. It fails on dangling node references and on prompt `{{variables}}` with no input. It lists every field the workflow reads and writes, and the record fields the code reads.
+- `--check` also reads the workspace and writes nothing. It shows which fields would be created, which read fields are missing, which code-read fields are missing, and whether the managed functions and AI connection exist. Fix everything it reports before building.
+
+The build:
+- Creates missing Audiences fields that the workflow **writes**, as text. A missing field it only **reads** (a lookup key or filter) stops the build, because an empty one would match nothing.
+- Finds the managed functions (Enrich Person, Work Email, Mobile Phone Number) and the AI connection by name in this workspace.
+- Creates the workflow and the trigger.
 - Creates every node with `@references` rewritten to the new node ids.
 - Auto-lays out the canvas and validates it.
 - Writes `play.built.json` with every new id.
@@ -61,6 +73,7 @@ Pick 1 to 3 accounts:
 ```bash
 clay workflows runs test <wf> --audience-segment <audseg_…> --record-ids <id1>,<id2>
 ```
+For a signal trigger, use the trigger's test dataset instead: `clay workflows test-data seed <wf>` fills it from the signal's recent events, then `clay workflows test-data run <wf>` runs chosen rows. Check `--help` on each for the flags.
 - If the workspace needs approval, this returns `approval_required` with an `aar_…` id and a credit estimate. Tell the user the record count and the estimate. Run `clay approvals approve <aar_…>` only after they say yes.
 - Watch the run until it finishes: `clay workflows runs get <runId>`, roughly every 15 seconds.
 - Then read every step: `clay workflows runs steps <wf> <runId>`.

@@ -32,9 +32,9 @@ Trigger: account joins segment
 
 | Node (key) | What it does | Change it when |
 |---|---|---|
-| `competitor_take_out_segment` | Trigger: an account joins a segment | Always: point it at their segment (build.md) |
-| `pull_contacts_at_account` | Audiences lookup for people, joined by `Salesforce Account ID` | Their join key differs, e.g. company domain or a HubSpot company ID |
-| `identify_best_contact_at_account` | **The play's logic, in code.** Drops opted-out, bounced and departed contacts, scores the rest, keeps the top 10, writes why each was picked, sets priority tier and CTA track, and packages the account and person profiles for the prompts | Almost always: new signals, weights and field names (adapt.md) |
+| `competitor_take_out_segment` | Trigger: an account joins a segment | Always: point it at their segment or signal (build.md). For a play that starts from a person, see adapt.md |
+| `pull_contacts_at_account` | Audiences lookup for people, joined by `Salesforce Account ID` | Their join key differs, e.g. company domain or a HubSpot company ID. The field must exist: the build won't create a key it only reads |
+| `identify_best_contact_at_account` | **The play's logic, in code.** Drops opted-out, bounced and departed contacts, scores the rest, keeps the top 10, writes why each was picked, sets priority tier and CTA track, and packages the account and person profiles for the prompts | Almost always: new signals, weights and field names (adapt.md). Make the same edit in `prepare_each_contact_s_play` |
 | `determine_if_contact_is_a_good_fit` | Two rules on `has_contact`, true or false | Rarely. If contacts always come from search, remove it (adapt.md) |
 | `find_better_fit_contacts_at_the_account` | Clay people search at the account: current senior GTM titles, excluding people already in Audiences | Their target titles and seniority |
 | `qualify_new_contacts_for_the_play` | Scores search results by function, then level. Requires a LinkedIn profile | Their persona priorities |
@@ -43,14 +43,14 @@ Trigger: account joins segment
 | `research_ai_initiatives` | Same, for AI programs that touch go-to-market | Not relevant to the play |
 | `gtm_engineer_job_postings` | Clay job data: open roles matching a title filter | Their product helps a different role |
 | `qualify_and_parse_initiatives` | Code: keeps only initiatives dated in the last 12 months, merges the two researchers, collapses job postings to one line per role | You add or remove a research source |
-| `prepare_each_contact_s_play` | Code: joins the two contact routes, builds one item per contact plus the email and phone job lists, and exposes the committee for the account plan | Field names in the scoring step change |
+| `prepare_each_contact_s_play` | Code: joins the two contact routes, builds one item per contact plus the email and phone job lists, and exposes the committee for the account plan. It **re-runs the same scoring** as `identify_best_contact_at_account` (in `_account_logic`) | Whenever the scoring step changes: copy the same edit here |
 | `generate_account_plan_and_call_sheet` | Agent: call summary, who raised the renewal, public signals, buying committee with an angle per person, account angle, 5-line call-sheet card | The play's account angle differs |
 | `save_rollup_and_call_sheet` | Writes the plan onto the company record | Field names (created by the build script) |
-| `enrich_person`, `enrich_work_email`, `enrich_mobile_phone` | Clay managed functions in list mode. Email and mobile run only for contacts missing them | They don't want phone numbers, or want other enrichments |
-| `generate_contact_brief` | Agent per contact: who they are, where you fit, sharpest hook, timing, persona angle, CTA track | Their positioning |
-| `join_brief_to_contact` | Code: pairs each brief with its contact by index | Never |
+| `enrich_person`, `enrich_work_email`, `enrich_mobile_phone` | Clay managed functions in list mode, found by name in the workspace at build time. Email and mobile run only for contacts missing them | They don't want phone numbers, or want other enrichments |
+| `generate_contact_brief` | Agent per contact: who they are, where you fit, sharpest hook, timing, persona angle, CTA track. It runs alongside enrichment, so it works from first-party data and research. The public profile reaches the copy steps | Their positioning, proof points and CTA tracks |
+| `join_brief_to_contact` | Code: pairs each brief with its contact by index, and keeps the brief's CTA only if it's in `CTA_TRACKS` | Only `CTA_TRACKS`, when the play's CTAs change |
 | `linkedin_message`, `outbound_copy`, `call_script` | Opus copy agents per contact. They share style bans, length targets, attribution rules and "never name the vendor" | Voice, length, proof and CTA (adapt.md, copy and voice) |
-| `assemble_each_contact_s_play_and_cadence` | Code: merges copy, enrichment and cadence (day 1 LinkedIn, day 2 email, day 4 call) | Their cadence |
+| `assemble_each_contact_s_play_and_cadence` | Code: merges copy, enrichment and cadence (day 1 LinkedIn connect note, day 3 DM, day 4 email, day 6 call) | Their cadence |
 | `save_each_contact_s_play` | Writes everything onto the contact record, keyed on LinkedIn URL | Field names (created by the build script) |
 
 ## Engine facts the blueprint depends on
