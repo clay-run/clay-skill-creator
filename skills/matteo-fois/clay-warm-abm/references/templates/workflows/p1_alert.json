@@ -1,0 +1,394 @@
+{
+ "_about": "Optional P1 alert. Fires when an account enters P1 (act today): reads its HubSpot notes (free), a brief agent writes why now, the contact and a first line, the brief and a 14-day hold are saved on the account, and one Slack message asks a person to decide. Nothing goes to the prospect and nothing is written to HubSpot. Needs a Slack connection and channel id in ids.json (app:slack, set:SLACK_CHANNEL). Draft only.",
+ "name": "{{icp:prefix}} P1 alert",
+ "triggers": [
+  {
+   "name": "P1 segment",
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:P1 Act today}}",
+    "entityType": "ACCOUNT"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "nodeType": "code",
+   "name": "Find the HubSpot record",
+   "code_file": "find_hubspot_id.py",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:P1 segment}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sync_status": {
+      "sourceNodeId": "{{node:P1 segment}}",
+      "sourcePath": "$.fields['{{name:Sync status}}']"
+     }
+    }
+   },
+   "outputSchema": {
+    "hubspot_company_id": {
+     "type": "string",
+     "description": "The company's HubSpot record id"
+    },
+    "has_hubspot_id": {
+     "type": "boolean",
+     "description": "True when an id was found"
+    }
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Read the notes in HubSpot",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Find the HubSpot record}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hubspot_company_id": {
+      "sourceNodeId": "{{node:Find the HubSpot record}}",
+      "sourcePath": "$.hubspot_company_id"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "hubspot-lookup-object",
+     "actionPackageId": "{{set:HUBSPOT_PKG}}",
+     "appAccountId": "{{app:hubspot}}",
+     "inputMappingConfig": {
+      "objectTypeId": {
+       "type": "static",
+       "value": "0-46"
+      },
+      "fields|fieldsToFilterBy": {
+       "type": "static",
+       "value": [
+        "associations.company"
+       ]
+      },
+      "fields|associations.company": {
+       "type": "reference",
+       "expression": "{{hubspot_company_id}}"
+      },
+      "limit": {
+       "type": "static",
+       "value": 20
+      },
+      "removeBlankValues": {
+       "type": "static",
+       "value": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "code",
+   "name": "Put the notes in order",
+   "code_file": "order_notes.py",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Read the notes in HubSpot}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notes": {
+      "type": "array",
+      "sourceNodeId": "{{node:Read the notes in HubSpot}}",
+      "sourcePath": "$.result.results"
+     }
+    }
+   },
+   "outputSchema": {
+    "hubspot_notes": {
+     "type": "string",
+     "description": "The company's HubSpot notes, newest first"
+    },
+    "note_count": {
+     "type": "number",
+     "description": "How many notes were found"
+    }
+   }
+  },
+  {
+   "nodeType": "agent",
+   "name": "Write the P1 brief",
+   "agent": {
+    "agent_name": "{{icp:prefix}} P1 brief",
+    "prompt_file": "p1-brief.prompt.md",
+    "schema_file": "p1-brief.schema.json"
+   },
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Put the notes in order}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accountId": {
+      "sourceNodeId": "{{node:P1 segment}}",
+      "sourcePath": "$.fields.id"
+     },
+     "hubspot_notes": {
+      "sourceNodeId": "{{node:Put the notes in order}}",
+      "sourcePath": "$.hubspot_notes"
+     }
+    }
+   }
+  },
+  {
+   "nodeType": "code",
+   "name": "Build the alert",
+   "code_file": "p1_alert.py",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Write the P1 brief}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:P1 segment}}",
+      "sourcePath": "$.fields.id"
+     },
+     "company": {
+      "type": "string",
+      "sourceNodeId": "{{node:P1 segment}}",
+      "sourcePath": "$.fields['{{name:Company name}}']"
+     },
+     "play": {
+      "type": "string",
+      "sourceNodeId": "{{node:P1 segment}}",
+      "sourcePath": "$.fields['{{name:Play}}']"
+     },
+     "rationale": {
+      "type": "string",
+      "sourceNodeId": "{{node:P1 segment}}",
+      "sourcePath": "$.fields['{{name:Rationale}}']"
+     },
+     "why_now": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.why_now"
+     },
+     "best_contact_name": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.best_contact_name"
+     },
+     "best_contact_title": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.best_contact_title"
+     },
+     "best_contact_id": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.best_contact_id"
+     },
+     "contact_reason": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.contact_reason"
+     },
+     "channel": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.channel"
+     },
+     "first_line": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.first_line"
+     },
+     "talking_points": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.talking_points"
+     },
+     "risk_flags": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the P1 brief}}",
+      "sourcePath": "$.risk_flags"
+     }
+    }
+   },
+   "outputSchema": {
+    "account_id": {
+     "type": "number",
+     "description": "Audiences account id"
+    },
+    "play_brief": {
+     "type": "string",
+     "description": "The P1 brief"
+    },
+    "slack_message": {
+     "type": "string",
+     "description": "The Slack message"
+    },
+    "best_contact": {
+     "type": "string",
+     "description": "Name, title"
+    },
+    "play_status": {
+     "type": "string",
+     "description": "Awaiting a person or Needs review"
+    },
+    "cooldown_until": {
+     "type": "string",
+     "description": "Hold date ISO"
+    }
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Save brief and hold",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Build the alert}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:Build the alert}}",
+      "sourcePath": "$.account_id"
+     },
+     "play_brief": {
+      "type": "string",
+      "sourceNodeId": "{{node:Build the alert}}",
+      "sourcePath": "$.play_brief"
+     },
+     "best_contact": {
+      "type": "string",
+      "sourceNodeId": "{{node:Build the alert}}",
+      "sourcePath": "$.best_contact"
+     },
+     "play_status": {
+      "type": "string",
+      "sourceNodeId": "{{node:Build the alert}}",
+      "sourcePath": "$.play_status"
+     },
+     "cooldown_until": {
+      "type": "string",
+      "sourceNodeId": "{{node:Build the alert}}",
+      "sourcePath": "$.cooldown_until"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "upsert-audiences-record",
+     "actionPackageId": "{{set:AUDIENCES_PKG}}",
+     "inputMappingConfig": {
+      "entityType": {
+       "type": "static",
+       "value": "ACCOUNT"
+      },
+      "lookupFields|selectedLookupFields": {
+       "type": "static",
+       "value": [
+        "id"
+       ]
+      },
+      "lookupFields|id": {
+       "type": "reference",
+       "expression": "{{account_id}}"
+      },
+      "recordFields|selectedRecordFields": {
+       "type": "static",
+       "value": [
+        "{{field:Play Brief}}",
+        "{{field:Best Contact}}",
+        "{{field:Play Status}}",
+        "{{field:Cooldown Until}}"
+       ]
+      },
+      "recordFields|removeNullValues": {
+       "type": "static",
+       "value": true
+      },
+      "recordFields|{{field:Play Brief}}": {
+       "type": "reference",
+       "expression": "{{play_brief}}"
+      },
+      "recordFields|{{field:Best Contact}}": {
+       "type": "reference",
+       "expression": "{{best_contact}}"
+      },
+      "recordFields|{{field:Play Status}}": {
+       "type": "reference",
+       "expression": "{{play_status}}"
+      },
+      "recordFields|{{field:Cooldown Until}}": {
+       "type": "reference",
+       "expression": "{{cooldown_until}}"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "tool",
+   "name": "Tell the team in Slack",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Save brief and hold}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slack_message": {
+      "type": "string",
+      "sourceNodeId": "{{node:Build the alert}}",
+      "sourcePath": "$.slack_message"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "send-message-to-channel-botname",
+     "actionPackageId": "{{set:SLACK_PKG}}",
+     "appAccountId": "{{app:slack}}",
+     "inputMappingConfig": {
+      "targetSlackChannel": {
+       "type": "static",
+       "value": "{{set:SLACK_CHANNEL}}"
+      },
+      "summary": {
+       "type": "reference",
+       "expression": "{{slack_message}}"
+      },
+      "botName": {
+       "type": "static",
+       "value": "{{icp:prefix}} ABM"
+      },
+      "emoji": {
+       "type": "static",
+       "value": ":dart:"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

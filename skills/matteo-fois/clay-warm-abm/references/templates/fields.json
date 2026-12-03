@@ -1,0 +1,56 @@
+{
+  "_about": "Fields the engine creates in Audiences. Each is created as '<field_prefix> <name>' (for example 'ABM Priority'). Keys in ids.json are field:<name> (the id) and name:<name> (the display name Clay gave it).",
+  "companies": [
+    {"name": "CRM Warmth", "type": "text", "holds": "Warmest CRM history: referral, champion_moved, lost_revisit, lost_proposal, stalled_deal, engaged"},
+    {"name": "Last Signal", "type": "text", "holds": "Last signal key, such as new_head or pre_hire (optional, from Clay signals)"},
+    {"name": "Last Signal At", "type": "date", "holds": "When that signal happened"},
+    {"name": "Fit Score", "type": "number", "holds": "Fit 0 to 100"},
+    {"name": "Tier", "type": "text", "holds": "A, B, C, D, Review or Out"},
+    {"name": "Fit Line", "type": "text", "holds": "Which ICP line fits"},
+    {"name": "Warmth", "type": "text", "holds": "Warmest relationship after scoring"},
+    {"name": "Intent Score", "type": "number", "holds": "Signal strength after the 30-day fade"},
+    {"name": "Priority", "type": "text", "holds": "Lane: P1, P2, P3, P4, P5, Hold or Customer"},
+    {"name": "Play", "type": "text", "holds": "One play key for P1 and P2 accounts, blank otherwise"},
+    {"name": "Rationale", "type": "text", "holds": "One-line reason for the lane"},
+    {"name": "Scored At", "type": "date", "holds": "Last scoring time; empty means never scored"},
+    {"name": "Rescore", "type": "boolean", "holds": "True puts the account back in the scoring queue"},
+    {"name": "Play Status", "type": "text", "holds": "Ready for sequence or Needs review"},
+    {"name": "Play Brief", "type": "text", "holds": "Play, why now, contact, why them, LinkedIn note, check first"},
+    {"name": "Best Contact", "type": "text", "holds": "Name, title of the chosen person"},
+    {"name": "Email Subject", "type": "text", "holds": "Email 1 subject"},
+    {"name": "Email P1", "type": "text", "holds": "Email 1 paragraph 1"},
+    {"name": "Email P2", "type": "text", "holds": "Email 1 paragraph 2"},
+    {"name": "Email P3", "type": "text", "holds": "Email 1 paragraph 3"},
+    {"name": "Email 2 P1", "type": "text", "holds": "Email 2 paragraph 1"},
+    {"name": "Email 2 P2", "type": "text", "holds": "Email 2 paragraph 2"},
+    {"name": "Email Draft", "type": "text", "holds": "Email 1 as one text, with the greeting, for review"},
+    {"name": "Email 2", "type": "text", "holds": "Email 2 as one text, for review"},
+    {"name": "Cooldown Until", "type": "date", "holds": "Hold date: no new draft before this"}
+  ],
+  "people": [
+    {"name": "Chosen For Play", "type": "text", "holds": "Play key, set on the one contact the play chose"}
+  ],
+  "crm_fields": {
+    "_about": "CRM fields the engine reads. Map each to the display name Audiences uses in this workspace (name:<key>) and its id (field:<key>). setup_fields.py matches them by the candidate names, case-insensitive, and asks when none match.",
+    "companies": {
+      "Industry": ["Industry"],
+      "Employee count": ["Employee count", "Number of Employees", "Employees"],
+      "Annual revenue": ["Annual revenue", "Annual Revenue", "Annual revenue range", "Revenue"],
+      "Country": ["Country", "Country/Region", "HQ country", "Location country"],
+      "Description": ["Description"],
+      "About Us": ["About Us", "About"],
+      "Lifecycle Stage": ["Lifecycle Stage"],
+      "Domain": ["Domain", "Company domain"],
+      "Company name": ["Company name", "Name"],
+      "Sync status": ["Sync status"]
+    },
+    "people": {
+      "Lifecycle Stage (contact)": ["Lifecycle Stage"]
+    },
+    "deals": {
+      "Closed Lost Reason": ["Closed Lost Reason", "Closed lost reason", "Lost reason"],
+      "Next step": ["Next step", "Next Step"],
+      "Deal Description": ["Deal Description", "Description"]
+    }
+  }
+}

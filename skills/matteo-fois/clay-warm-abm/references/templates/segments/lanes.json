@@ -1,0 +1,375 @@
+{
+ "_about": "Reference filters, rendered from the example ICP. build_segments.py builds the real ones from the user's icp.json and ids.json; this file shows their shape. Placeholders {{field:...}} are Audiences field ids.",
+ "segments": [
+  {
+   "name": "{{icp:prefix}} Scoring queue",
+   "key": "Scoring queue",
+   "entity": "companies",
+   "description": "Companies that need a score: never scored, or sent back by a change.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "Or",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Scored At}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Scored At}}"
+      ],
+      "operator": "Empty",
+      "entityType": "ACCOUNT"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Rescore}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Rescore}}"
+      ],
+      "operator": "True",
+      "entityType": "ACCOUNT"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P1 Act today",
+   "key": "P1 Act today",
+   "entity": "companies",
+   "description": "Referrals, and top-fit warm accounts with a fresh signal. A person acts today.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P1"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P2 Lost proposal",
+   "key": "P2 lost_proposal",
+   "entity": "companies",
+   "description": "P2 accounts whose one play is Lost proposal. Starts that play's workflow.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "lost_proposal"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P2 Champion moved",
+   "key": "P2 champion_moved",
+   "entity": "companies",
+   "description": "P2 accounts whose one play is Champion moved. Starts that play's workflow.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "champion_moved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P2 Stalled deal",
+   "key": "P2 stalled_deal",
+   "entity": "companies",
+   "description": "P2 accounts whose one play is Stalled deal. Starts that play's workflow.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "stalled_deal"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P2 Engaged, no deal",
+   "key": "P2 engaged",
+   "entity": "companies",
+   "description": "P2 accounts whose one play is Engaged, no deal. Starts that play's workflow.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "engaged"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P2 New sales leader",
+   "key": "P2 new_head",
+   "entity": "companies",
+   "description": "P2 accounts whose one play is New sales leader. Starts that play's workflow.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "new_head"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P2 Pre-hire",
+   "key": "P2 pre_hire",
+   "entity": "companies",
+   "description": "P2 accounts whose one play is Pre-hire. Starts that play's workflow.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "pre_hire"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P3 Nurture",
+   "key": "P3 Nurture",
+   "entity": "companies",
+   "description": "Good fit, not ready for a play. Keep warm.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P3"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P4 Enrich first",
+   "key": "P4 Enrich first",
+   "entity": "companies",
+   "description": "Missing data: enrich or check by hand before scoring means anything.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P4"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} P5 Not a fit",
+   "key": "P5 Not a fit",
+   "entity": "companies",
+   "description": "Failed a fit rule. Left out of every play.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P5"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} Waiting",
+   "key": "Waiting",
+   "entity": "companies",
+   "description": "A fit with nothing to act on yet, or inside its cooldown.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "Hold"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "best_contact_name": {
+  "type": "string",
+  "description": "Full name of the one person to contact. Must be an existing contact on this account. Empty if none fits."
+ },
+ "best_contact_title": {
+  "type": "string",
+  "description": "That person's current title"
+ },
+ "best_contact_email": {
+  "type": "string",
+  "description": "The chosen contact's email exactly as stored on their record. Empty if none. Never guessed."
+ },
+ "best_contact_id": {
+  "type": "string",
+  "description": "The record id of the chosen person, the number shown as id on their contact record. Empty if no one fits. Never guessed."
+ },
+ "contact_reason": {
+  "type": "string",
+  "description": "One sentence: why this person for this play"
+ },
+ "channel": {
+  "type": "string",
+  "description": "email or linkedin"
+ },
+ "why_now": {
+  "type": "string",
+  "description": "One sentence: why now, naming the note (with its date) or the record field used (internal field)."
+ },
+ "subject": {
+  "type": "string",
+  "description": "Two to five lowercase words (all lowercase, names too): congrats on the move or the new company."
+ },
+ "para_1": {
+  "type": "string",
+  "description": "Email 1, paragraph 1, 15 to 25 words: congratulations on the move and the true shared history."
+ },
+ "para_2": {
+  "type": "string",
+  "description": "Email 1, paragraph 2, 20 to 35 words: how the new company handles this area today, with one fact from the record if there is one."
+ },
+ "para_3": {
+  "type": "string",
+  "description": "Email 1, paragraph 3, 10 to 15 words: an open door, no meeting ask."
+ },
+ "email2_p1": {
+  "type": "string",
+  "description": "Email 2 (reply in the same thread, day 3), paragraph 1, 20 to 40 words: an open door, no pitch, no proof, wish them well."
+ },
+ "email2_p2": {
+  "type": "string",
+  "description": "Email 2, paragraph 2, 5 to 12 words: a soft question about the first weeks."
+ },
+ "linkedin_note": {
+  "type": "string",
+  "description": "A LinkedIn message under 280 characters, same angle as email 1, no links."
+ },
+ "risk_flags": {
+  "type": "string",
+  "description": "Only a real blocker (a date not yet reached, a different decision maker blocking, no email, notes contradicting the record), else 'none'"
+ }
+}

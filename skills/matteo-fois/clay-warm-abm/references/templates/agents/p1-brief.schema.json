@@ -1,0 +1,11 @@
+{
+ "why_now": {"type": "string", "description": "What happened, when, and why it matters now, naming the note or field used."},
+ "best_contact_name": {"type": "string", "description": "Full name of one existing contact on this account. Empty if none fits."},
+ "best_contact_title": {"type": "string", "description": "That person's current title"},
+ "best_contact_id": {"type": "string", "description": "The record id of that contact, the number shown as id on their record. Empty if none. Never guessed."},
+ "contact_reason": {"type": "string", "description": "One sentence: why this person"},
+ "channel": {"type": "string", "description": "warm_intro, email or linkedin"},
+ "first_line": {"type": "string", "description": "One sentence under 30 words the person would send. No dashes, no mention of notes, CRM or tracking."},
+ "talking_points": {"type": "string", "description": "Two or three short points separated by ' | '"},
+ "risk_flags": {"type": "string", "description": "Anything that argues for waiting, or 'none'"}
+}

@@ -1,0 +1,10 @@
+{
+  "hq_region": {"type": "string", "description": "One of the target region names, Other or Unknown"},
+  "revenue_band": {"type": "string", "description": "above_floor, below_floor or unknown"},
+  "employee_band": {"type": "string", "description": "small, core, large or unknown"},
+  "segment": {"type": "string", "description": "{{icp:_segment_keys}}"},
+  "competitor": {"type": "boolean", "description": "True if the company is a competitor as defined in the prompt"},
+  "consumer_business": {"type": "boolean", "description": "True if it mainly sells to consumers"},
+  "pre_revenue_or_solo": {"type": "boolean", "description": "True if pre-revenue, pre-seed, or a solo consultant or freelancer"},
+  "fit_evidence": {"type": "string", "description": "One sentence with the facts used and their source"}
+}

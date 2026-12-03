@@ -1,0 +1,431 @@
+{
+ "_about": "Reference filters, rendered from the example ICP. build_segments.py builds the real ones from the user's icp.json and ids.json; this file shows their shape. Placeholders {{field:...}} are Audiences field ids.",
+ "segments": [
+  {
+   "name": "{{icp:prefix}} Sequence Lost proposal",
+   "key": "Sequence lost_proposal",
+   "entity": "people",
+   "description": "The one chosen contact of each Ready Lost proposal draft, with an email. The sequence's lead list.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Chosen For Play}}",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "{{field:Chosen For Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "CONTACT",
+      "value": "lost_proposal"
+     },
+     {
+      "type": "BinOp",
+      "key": "email",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "email"
+      ],
+      "operator": "NotEmpty",
+      "entityType": "CONTACT"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play Status}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play Status}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "Ready for sequence"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "lost_proposal"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} Sequence Champion moved",
+   "key": "Sequence champion_moved",
+   "entity": "people",
+   "description": "The one chosen contact of each Ready Champion moved draft, with an email. The sequence's lead list.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Chosen For Play}}",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "{{field:Chosen For Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "CONTACT",
+      "value": "champion_moved"
+     },
+     {
+      "type": "BinOp",
+      "key": "email",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "email"
+      ],
+      "operator": "NotEmpty",
+      "entityType": "CONTACT"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play Status}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play Status}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "Ready for sequence"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "champion_moved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} Sequence Stalled deal",
+   "key": "Sequence stalled_deal",
+   "entity": "people",
+   "description": "The one chosen contact of each Ready Stalled deal draft, with an email. The sequence's lead list.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Chosen For Play}}",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "{{field:Chosen For Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "CONTACT",
+      "value": "stalled_deal"
+     },
+     {
+      "type": "BinOp",
+      "key": "email",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "email"
+      ],
+      "operator": "NotEmpty",
+      "entityType": "CONTACT"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play Status}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play Status}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "Ready for sequence"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "stalled_deal"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} Sequence Engaged, no deal",
+   "key": "Sequence engaged",
+   "entity": "people",
+   "description": "The one chosen contact of each Ready Engaged, no deal draft, with an email. The sequence's lead list.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Chosen For Play}}",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "{{field:Chosen For Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "CONTACT",
+      "value": "engaged"
+     },
+     {
+      "type": "BinOp",
+      "key": "email",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "email"
+      ],
+      "operator": "NotEmpty",
+      "entityType": "CONTACT"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play Status}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play Status}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "Ready for sequence"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "engaged"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} Sequence New sales leader",
+   "key": "Sequence new_head",
+   "entity": "people",
+   "description": "The one chosen contact of each Ready New sales leader draft, with an email. The sequence's lead list.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Chosen For Play}}",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "{{field:Chosen For Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "CONTACT",
+      "value": "new_head"
+     },
+     {
+      "type": "BinOp",
+      "key": "email",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "email"
+      ],
+      "operator": "NotEmpty",
+      "entityType": "CONTACT"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play Status}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play Status}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "Ready for sequence"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "new_head"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} Sequence Pre-hire",
+   "key": "Sequence pre_hire",
+   "entity": "people",
+   "description": "The one chosen contact of each Ready Pre-hire draft, with an email. The sequence's lead list.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Chosen For Play}}",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "{{field:Chosen For Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "CONTACT",
+      "value": "pre_hire"
+     },
+     {
+      "type": "BinOp",
+      "key": "email",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "email"
+      ],
+      "operator": "NotEmpty",
+      "entityType": "CONTACT"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play Status}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play Status}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "Ready for sequence"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Priority}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Priority}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "P2"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Play}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Play}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "pre_hire"
+     }
+    ]
+   }
+  }
+ ]
+}

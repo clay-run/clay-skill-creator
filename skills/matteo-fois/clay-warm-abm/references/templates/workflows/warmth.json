@@ -1,0 +1,525 @@
+{
+ "_about": "Warmth workflow. One trigger per CRM-history segment; a merge tells which one fired; the code keeps the warmest state; the write saves CRM Warmth and sets Rescore true so scoring picks the account up. Triggers whose segment the user did not build are left out by build_workflow.py (optional). Draft only.",
+ "name": "{{icp:prefix}} CRM history to warmth",
+ "triggers": [
+  {
+   "name": "CRM Referral",
+   "optional": true,
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:CRM Referral}}",
+    "entityType": "ACCOUNT"
+   }
+  },
+  {
+   "name": "CRM Champion moved",
+   "optional": true,
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:CRM Champion moved}}",
+    "entityType": "ACCOUNT"
+   }
+  },
+  {
+   "name": "CRM Revisit window",
+   "optional": true,
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:CRM Revisit window}}",
+    "entityType": "ACCOUNT"
+   }
+  },
+  {
+   "name": "CRM Lost proposal",
+   "optional": true,
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:CRM Lost proposal}}",
+    "entityType": "ACCOUNT"
+   }
+  },
+  {
+   "name": "CRM Stalled deal",
+   "optional": true,
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:CRM Stalled deal}}",
+    "entityType": "ACCOUNT"
+   }
+  },
+  {
+   "name": "CRM Engaged",
+   "optional": true,
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:CRM Engaged}}",
+    "entityType": "ACCOUNT"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "nodeType": "merge",
+   "name": "Which CRM segment fired",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:CRM Referral}}"
+    },
+    {
+     "sourceNode": "{{node:CRM Champion moved}}"
+    },
+    {
+     "sourceNode": "{{node:CRM Revisit window}}"
+    },
+    {
+     "sourceNode": "{{node:CRM Lost proposal}}"
+    },
+    {
+     "sourceNode": "{{node:CRM Stalled deal}}"
+    },
+    {
+     "sourceNode": "{{node:CRM Engaged}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number"
+     },
+     "current_warmth": {
+      "type": "string"
+     },
+     "from_referral": {
+      "type": "number"
+     },
+     "from_champion": {
+      "type": "number"
+     },
+     "from_revisit": {
+      "type": "number"
+     },
+     "from_lost": {
+      "type": "number"
+     },
+     "from_stalled": {
+      "type": "number"
+     },
+     "from_engaged": {
+      "type": "number"
+     }
+    }
+   },
+   "mergeInputMappingConfig": {
+    "account_id": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{id_referral}}",
+       "sourceBindings": {
+        "id_referral": {
+         "sourceNodeId": "{{node:CRM Referral}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{id_champion}}",
+       "sourceBindings": {
+        "id_champion": {
+         "sourceNodeId": "{{node:CRM Champion moved}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{id_revisit}}",
+       "sourceBindings": {
+        "id_revisit": {
+         "sourceNodeId": "{{node:CRM Revisit window}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{id_lost}}",
+       "sourceBindings": {
+        "id_lost": {
+         "sourceNodeId": "{{node:CRM Lost proposal}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{id_stalled}}",
+       "sourceBindings": {
+        "id_stalled": {
+         "sourceNodeId": "{{node:CRM Stalled deal}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{id_engaged}}",
+       "sourceBindings": {
+        "id_engaged": {
+         "sourceNodeId": "{{node:CRM Engaged}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      }
+     ]
+    },
+    "current_warmth": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{w_referral}}",
+       "sourceBindings": {
+        "w_referral": {
+         "sourceNodeId": "{{node:CRM Referral}}",
+         "sourcePath": "$.fields['{{name:CRM Warmth}}']"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{w_champion}}",
+       "sourceBindings": {
+        "w_champion": {
+         "sourceNodeId": "{{node:CRM Champion moved}}",
+         "sourcePath": "$.fields['{{name:CRM Warmth}}']"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{w_revisit}}",
+       "sourceBindings": {
+        "w_revisit": {
+         "sourceNodeId": "{{node:CRM Revisit window}}",
+         "sourcePath": "$.fields['{{name:CRM Warmth}}']"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{w_lost}}",
+       "sourceBindings": {
+        "w_lost": {
+         "sourceNodeId": "{{node:CRM Lost proposal}}",
+         "sourcePath": "$.fields['{{name:CRM Warmth}}']"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{w_stalled}}",
+       "sourceBindings": {
+        "w_stalled": {
+         "sourceNodeId": "{{node:CRM Stalled deal}}",
+         "sourcePath": "$.fields['{{name:CRM Warmth}}']"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{w_engaged}}",
+       "sourceBindings": {
+        "w_engaged": {
+         "sourceNodeId": "{{node:CRM Engaged}}",
+         "sourcePath": "$.fields['{{name:CRM Warmth}}']"
+        }
+       }
+      }
+     ]
+    },
+    "from_referral": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{src_referral}}",
+       "sourceBindings": {
+        "src_referral": {
+         "sourceNodeId": "{{node:CRM Referral}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      }
+     ]
+    },
+    "from_champion": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{src_champion}}",
+       "sourceBindings": {
+        "src_champion": {
+         "sourceNodeId": "{{node:CRM Champion moved}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      }
+     ]
+    },
+    "from_revisit": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{f_revisit}}",
+       "sourceBindings": {
+        "f_revisit": {
+         "sourceNodeId": "{{node:CRM Revisit window}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      }
+     ]
+    },
+    "from_lost": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{f_lost}}",
+       "sourceBindings": {
+        "f_lost": {
+         "sourceNodeId": "{{node:CRM Lost proposal}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      }
+     ]
+    },
+    "from_stalled": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{f_stalled}}",
+       "sourceBindings": {
+        "f_stalled": {
+         "sourceNodeId": "{{node:CRM Stalled deal}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      }
+     ]
+    },
+    "from_engaged": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{f_engaged}}",
+       "sourceBindings": {
+        "f_engaged": {
+         "sourceNodeId": "{{node:CRM Engaged}}",
+         "sourcePath": "$.fields.id"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nodeType": "code",
+   "name": "Pick the warmest CRM state",
+   "code_file": "pick_warmest.py",
+   "description": "Keeps the warmest CRM history for the account and never downgrades it. Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Which CRM segment fired}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.account_id"
+     },
+     "current_warmth": {
+      "type": "string",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.current_warmth"
+     },
+     "from_referral": {
+      "type": "number",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.from_referral"
+     },
+     "from_champion": {
+      "type": "number",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.from_champion"
+     },
+     "from_revisit": {
+      "type": "number",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.from_revisit"
+     },
+     "from_lost": {
+      "type": "number",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.from_lost"
+     },
+     "from_stalled": {
+      "type": "number",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.from_stalled"
+     },
+     "from_engaged": {
+      "type": "number",
+      "sourceNodeId": "{{node:Which CRM segment fired}}",
+      "sourcePath": "$.from_engaged"
+     }
+    }
+   },
+   "outputSchema": {
+    "account_id": {
+     "type": "number",
+     "description": "Audiences account id"
+    },
+    "crm_warmth": {
+     "type": "string",
+     "description": "Warmest CRM state"
+    },
+    "rescore": {
+     "type": "boolean",
+     "description": "Send the account back to scoring"
+    },
+    "warmer": {
+     "type": "boolean",
+     "description": "True when this is warmer than before"
+    }
+   }
+  },
+  {
+   "nodeType": "conditional",
+   "name": "Warmer than before?",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Pick the warmest CRM state}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "warmer": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Pick the warmest CRM state}}",
+      "sourcePath": "$.warmer"
+     }
+    }
+   },
+   "conditionalMode": "rules",
+   "rulesConditionalConfig": {
+    "rules": [
+     {
+      "id": "warmer",
+      "name": "Warmer",
+      "condition": {
+       "type": "GroupOp",
+       "combinationMode": "And",
+       "items": [
+        {
+         "type": "BinOp",
+         "dataPath": [
+          "warmer"
+         ],
+         "operator": "True"
+        }
+       ]
+      }
+     }
+    ],
+    "endRunOnNoMatch": true
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Save warmth and rescore",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Warmer than before?}}",
+     "ruleId": "warmer"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:Pick the warmest CRM state}}",
+      "sourcePath": "$.account_id"
+     },
+     "crm_warmth": {
+      "type": "string",
+      "sourceNodeId": "{{node:Pick the warmest CRM state}}",
+      "sourcePath": "$.crm_warmth"
+     },
+     "rescore": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Pick the warmest CRM state}}",
+      "sourcePath": "$.rescore"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "upsert-audiences-record",
+     "actionPackageId": "{{set:AUDIENCES_PKG}}",
+     "inputMappingConfig": {
+      "entityType": {
+       "type": "static",
+       "value": "ACCOUNT"
+      },
+      "lookupFields|selectedLookupFields": {
+       "type": "static",
+       "value": [
+        "id"
+       ]
+      },
+      "lookupFields|id": {
+       "type": "reference",
+       "expression": "{{account_id}}"
+      },
+      "recordFields|selectedRecordFields": {
+       "type": "static",
+       "value": [
+        "{{field:CRM Warmth}}",
+        "{{field:Rescore}}"
+       ]
+      },
+      "recordFields|removeNullValues": {
+       "type": "static",
+       "value": true
+      },
+      "recordFields|{{field:CRM Warmth}}": {
+       "type": "reference",
+       "expression": "{{crm_warmth}}"
+      },
+      "recordFields|{{field:Rescore}}": {
+       "type": "reference",
+       "expression": "{{rescore}}"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1103 @@
+{
+ "_about": "One play workflow (render with --set PLAY=<play key>). Fires when an account enters its P2 segment. Reads the company's HubSpot notes, its deal and the deal's people (skipped when there is no deal), and the account's people (all free), the writer agent drafts both emails, the copy check decides Ready or Needs review, the write saves the drafts on the account and tags the one chosen contact (found in Clay by the email the writer chose, and checked against the account's people). Nothing is sent. Draft only.",
+ "name": "{{icp:prefix}} P2 · {{set:PLAY_LABEL}}",
+ "triggers": [
+  {
+   "name": "P2 segment",
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:P2 __PLAY__}}",
+    "entityType": "ACCOUNT"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "nodeType": "code",
+   "name": "Find the HubSpot record",
+   "code_file": "find_hubspot_id.py",
+   "description": "Reads the company's HubSpot id from its sync status. Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:P2 segment}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sync_status": {
+      "sourceNodeId": "{{node:P2 segment}}",
+      "sourcePath": "$.fields['{{name:Sync status}}']"
+     }
+    }
+   },
+   "outputSchema": {
+    "hubspot_company_id": {
+     "type": "string",
+     "description": "The company's HubSpot record id"
+    },
+    "has_hubspot_id": {
+     "type": "boolean",
+     "description": "True when an id was found"
+    }
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Read the notes in HubSpot",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Find the HubSpot record}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hubspot_company_id": {
+      "sourceNodeId": "{{node:Find the HubSpot record}}",
+      "sourcePath": "$.hubspot_company_id"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "hubspot-lookup-object",
+     "actionPackageId": "{{set:HUBSPOT_PKG}}",
+     "appAccountId": "{{app:hubspot}}",
+     "inputMappingConfig": {
+      "objectTypeId": {
+       "type": "static",
+       "value": "0-46"
+      },
+      "fields|fieldsToFilterBy": {
+       "type": "static",
+       "value": [
+        "associations.company"
+       ]
+      },
+      "fields|associations.company": {
+       "type": "reference",
+       "expression": "{{hubspot_company_id}}"
+      },
+      "limit": {
+       "type": "static",
+       "value": 20
+      },
+      "removeBlankValues": {
+       "type": "static",
+       "value": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "code",
+   "name": "Put the notes in order",
+   "code_file": "order_notes.py",
+   "description": "Turns the HubSpot notes into plain text, newest first. Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Read the notes in HubSpot}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "notes": {
+      "type": "array",
+      "sourceNodeId": "{{node:Read the notes in HubSpot}}",
+      "sourcePath": "$.result.results"
+     }
+    }
+   },
+   "outputSchema": {
+    "hubspot_notes": {
+     "type": "string",
+     "description": "The company's HubSpot notes, newest first"
+    },
+    "note_count": {
+     "type": "number",
+     "description": "How many notes were found"
+    }
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Read the deals in HubSpot",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Put the notes in order}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hubspot_company_id": {
+      "sourceNodeId": "{{node:Find the HubSpot record}}",
+      "sourcePath": "$.hubspot_company_id"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "hubspot-lookup-object",
+     "actionPackageId": "{{set:HUBSPOT_PKG}}",
+     "appAccountId": "{{app:hubspot}}",
+     "inputMappingConfig": {
+      "objectTypeId": {
+       "type": "static",
+       "value": "0-3"
+      },
+      "fields|fieldsToFilterBy": {
+       "type": "static",
+       "value": [
+        "associations.company"
+       ]
+      },
+      "fields|associations.company": {
+       "type": "reference",
+       "expression": "{{hubspot_company_id}}"
+      },
+      "limit": {
+       "type": "static",
+       "value": 10
+      },
+      "removeBlankValues": {
+       "type": "static",
+       "value": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "code",
+   "name": "Pick the deal",
+   "code_file": "pick_deal.py",
+   "description": "Picks the deal this play is about. Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Read the deals in HubSpot}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "deals": {
+      "type": "array",
+      "sourceNodeId": "{{node:Read the deals in HubSpot}}",
+      "sourcePath": "$.result.results"
+     }
+    }
+   },
+   "outputSchema": {
+    "deal_id": {
+     "type": "string",
+     "description": "HubSpot deal id, empty when none"
+    },
+    "deal_name": {
+     "type": "string",
+     "description": "Deal name"
+    },
+    "deal_close_date": {
+     "type": "string",
+     "description": "Close date"
+    },
+    "deal_count": {
+     "type": "number",
+     "description": "Deals found"
+    },
+    "has_deal": {
+     "type": "boolean",
+     "description": "True when the company has a deal"
+    }
+   }
+  },
+  {
+   "nodeType": "conditional",
+   "name": "Has a deal?",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Pick the deal}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "has_deal": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Pick the deal}}",
+      "sourcePath": "$.has_deal"
+     }
+    }
+   },
+   "conditionalMode": "rules",
+   "rulesConditionalConfig": {
+    "rules": [
+     {
+      "id": "has_deal",
+      "name": "Has a deal",
+      "condition": {
+       "type": "GroupOp",
+       "combinationMode": "And",
+       "items": [
+        {
+         "type": "BinOp",
+         "dataPath": [
+          "has_deal"
+         ],
+         "operator": "True"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Read the deal's people in HubSpot",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Has a deal?}}",
+     "ruleId": "has_deal"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "deal_id": {
+      "sourceNodeId": "{{node:Pick the deal}}",
+      "sourcePath": "$.deal_id"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "hubspot-lookup-object",
+     "actionPackageId": "{{set:HUBSPOT_PKG}}",
+     "appAccountId": "{{app:hubspot}}",
+     "inputMappingConfig": {
+      "objectTypeId": {
+       "type": "static",
+       "value": "0-1"
+      },
+      "fields|fieldsToFilterBy": {
+       "type": "static",
+       "value": [
+        "associations.deal"
+       ]
+      },
+      "fields|associations.deal": {
+       "type": "reference",
+       "expression": "{{deal_id}}"
+      },
+      "limit": {
+       "type": "static",
+       "value": 10
+      },
+      "removeBlankValues": {
+       "type": "static",
+       "value": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "merge",
+   "name": "Deal checked",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Read the deal's people in HubSpot}}"
+    },
+    {
+     "sourceNode": "{{node:Has a deal?}}",
+     "isDefaultRoute": true
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "deal_count": {
+      "type": "number"
+     }
+    }
+   },
+   "mergeInputMappingConfig": {
+    "deal_count": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{deal_count_m}}",
+       "sourceBindings": {
+        "deal_count_m": {
+         "sourceNodeId": "{{node:Pick the deal}}",
+         "sourcePath": "$.deal_count"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Read the account's people in HubSpot",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Deal checked}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hubspot_company_id": {
+      "sourceNodeId": "{{node:Find the HubSpot record}}",
+      "sourcePath": "$.hubspot_company_id"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "hubspot-lookup-object",
+     "actionPackageId": "{{set:HUBSPOT_PKG}}",
+     "appAccountId": "{{app:hubspot}}",
+     "inputMappingConfig": {
+      "objectTypeId": {
+       "type": "static",
+       "value": "0-1"
+      },
+      "fields|fieldsToFilterBy": {
+       "type": "static",
+       "value": [
+        "associations.company"
+       ]
+      },
+      "fields|associations.company": {
+       "type": "reference",
+       "expression": "{{hubspot_company_id}}"
+      },
+      "limit": {
+       "type": "static",
+       "value": 100
+      },
+      "removeBlankValues": {
+       "type": "static",
+       "value": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "code",
+   "name": "List the deal contacts",
+   "code_file": "deal_contacts.py",
+   "description": "The people on the deal (for the writer) and the account's people (for the contact check). Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Read the account's people in HubSpot}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "contacts": {
+      "type": "array",
+      "sourceNodeId": "{{node:Read the deal's people in HubSpot}}",
+      "sourcePath": "$.result.results"
+     },
+     "people": {
+      "type": "array",
+      "sourceNodeId": "{{node:Read the account's people in HubSpot}}",
+      "sourcePath": "$.result.results"
+     }
+    }
+   },
+   "outputSchema": {
+    "deal_contacts": {
+     "type": "string",
+     "description": "People on the deal, one per line"
+    },
+    "deal_contact_names": {
+     "type": "string",
+     "description": "Names, | separated"
+    },
+    "deal_contact_emails": {
+     "type": "string",
+     "description": "Emails, | separated"
+    },
+    "account_people": {
+     "type": "string",
+     "description": "name|email per line, from HubSpot"
+    }
+   }
+  },
+  {
+   "nodeType": "agent",
+   "name": "Write the outreach",
+   "agent": {
+    "agent_name": "{{icp:prefix}} {{set:PLAY_LABEL}} writer",
+    "prompt_file": "writer-__PLAY__.prompt.md",
+    "schema_file": "writer-__PLAY__.schema.json"
+   },
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:List the deal contacts}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accountId": {
+      "sourceNodeId": "{{node:P2 segment}}",
+      "sourcePath": "$.fields.id"
+     },
+     "hubspot_notes": {
+      "sourceNodeId": "{{node:Put the notes in order}}",
+      "sourcePath": "$.hubspot_notes"
+     },
+     "deal_contacts": {
+      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourcePath": "$.deal_contacts"
+     }
+    }
+   }
+  },
+  {
+   "nodeType": "conditional",
+   "name": "Has an email?",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Write the outreach}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "best_contact_email": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.best_contact_email"
+     }
+    }
+   },
+   "conditionalMode": "rules",
+   "rulesConditionalConfig": {
+    "rules": [
+     {
+      "id": "has_email",
+      "name": "Has an email",
+      "condition": {
+       "type": "GroupOp",
+       "combinationMode": "And",
+       "items": [
+        {
+         "type": "BinOp",
+         "dataPath": [
+          "best_contact_email"
+         ],
+         "operator": "NotEmpty"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Find the chosen person",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Has an email?}}",
+     "ruleId": "has_email"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "contact_email": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.best_contact_email"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "lookup-in-audiences",
+     "actionPackageId": "{{set:AUDIENCES_PKG}}",
+     "inputMappingConfig": {
+      "entityType": {
+       "type": "static",
+       "value": "CONTACT"
+      },
+      "fields|fieldsToFilterBy": {
+       "type": "static",
+       "value": [
+        "email"
+       ]
+      },
+      "fields|email": {
+       "type": "reference",
+       "expression": "{{contact_email}}"
+      },
+      "limit": {
+       "type": "static",
+       "value": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "merge",
+   "name": "Chosen person checked",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Find the chosen person}}"
+    },
+    {
+     "sourceNode": "{{node:Has an email?}}",
+     "isDefaultRoute": true
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chosen_id": {
+      "type": "number"
+     },
+     "chosen_name": {
+      "type": "string"
+     }
+    }
+   },
+   "mergeInputMappingConfig": {
+    "chosen_id": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{cid_m}}",
+       "sourceBindings": {
+        "cid_m": {
+         "sourceNodeId": "{{node:Find the chosen person}}",
+         "sourcePath": "$.result.records[0].fields.id"
+        }
+       }
+      }
+     ]
+    },
+    "chosen_name": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{cname_m}}",
+       "sourceBindings": {
+        "cname_m": {
+         "sourceNodeId": "{{node:Find the chosen person}}",
+         "sourcePath": "$.result.records[0].fields.Name"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nodeType": "code",
+   "name": "Prepare and check the copy",
+   "code_file": "copy_check.py",
+   "description": "Checks both emails against the rules and builds the play brief. Any finding means Needs review. Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Chosen person checked}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:P2 segment}}",
+      "sourcePath": "$.fields.id"
+     },
+     "play": {
+      "type": "string",
+      "sourceNodeId": "{{node:P2 segment}}",
+      "sourcePath": "$.fields['{{name:Play}}']"
+     },
+     "company": {
+      "type": "string",
+      "sourceNodeId": "{{node:P2 segment}}",
+      "sourcePath": "$.fields['{{name:Company name}}']"
+     },
+     "best_contact_name": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.best_contact_name"
+     },
+     "best_contact_title": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.best_contact_title"
+     },
+     "best_contact_email": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.best_contact_email"
+     },
+     "best_contact_id": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.best_contact_id"
+     },
+     "contact_reason": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.contact_reason"
+     },
+     "channel": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.channel"
+     },
+     "why_now": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.why_now"
+     },
+     "subject": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.subject"
+     },
+     "para_1": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.para_1"
+     },
+     "para_2": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.para_2"
+     },
+     "para_3": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.para_3"
+     },
+     "email2_p1": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.email2_p1"
+     },
+     "email2_p2": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.email2_p2"
+     },
+     "linkedin_note": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.linkedin_note"
+     },
+     "risk_flags": {
+      "type": "string",
+      "sourceNodeId": "{{node:Write the outreach}}",
+      "sourcePath": "$.risk_flags"
+     },
+     "deal_contact_names": {
+      "type": "string",
+      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourcePath": "$.deal_contact_names"
+     },
+     "deal_contact_emails": {
+      "type": "string",
+      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourcePath": "$.deal_contact_emails"
+     },
+     "account_people": {
+      "type": "string",
+      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourcePath": "$.account_people"
+     },
+     "hubspot_notes": {
+      "type": "string",
+      "sourceNodeId": "{{node:Put the notes in order}}",
+      "sourcePath": "$.hubspot_notes"
+     },
+     "chosen_id": {
+      "sourceNodeId": "{{node:Chosen person checked}}",
+      "sourcePath": "$.chosen_id"
+     },
+     "chosen_name": {
+      "type": "string",
+      "sourceNodeId": "{{node:Chosen person checked}}",
+      "sourcePath": "$.chosen_name"
+     }
+    }
+   },
+   "outputSchema": {
+    "account_id": {
+     "type": "number",
+     "description": "Audiences account id"
+    },
+    "play_brief": {
+     "type": "string",
+     "description": "Play, why now, contact, check first"
+    },
+    "best_contact": {
+     "type": "string",
+     "description": "Name, title"
+    },
+    "email_subject": {
+     "type": "string",
+     "description": "Email 1 subject"
+    },
+    "email_draft": {
+     "type": "string",
+     "description": "Email 1 with greeting"
+    },
+    "email_p1": {
+     "type": "string",
+     "description": "Email 1 paragraph 1"
+    },
+    "email_p2": {
+     "type": "string",
+     "description": "Email 1 paragraph 2"
+    },
+    "email_p3": {
+     "type": "string",
+     "description": "Email 1 paragraph 3"
+    },
+    "email_followup": {
+     "type": "string",
+     "description": "Email 2 as one text"
+    },
+    "email2_p1": {
+     "type": "string",
+     "description": "Email 2 paragraph 1"
+    },
+    "email2_p2": {
+     "type": "string",
+     "description": "Email 2 paragraph 2"
+    },
+    "word_count": {
+     "type": "number",
+     "description": "Email 1 words"
+    },
+    "word_count_email2": {
+     "type": "number",
+     "description": "Email 2 words"
+    },
+    "play_status": {
+     "type": "string",
+     "description": "Ready for sequence or Needs review"
+    },
+    "check_result": {
+     "type": "string",
+     "description": "What the check found"
+    },
+    "cooldown_until": {
+     "type": "string",
+     "description": "Hold date ISO"
+    },
+    "contact_id": {
+     "type": "string",
+     "description": "Clay id of the verified contact when Ready, else empty"
+    },
+    "chosen_play": {
+     "type": "string",
+     "description": "Play key when a contact was chosen"
+    }
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Save drafts and hold",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Prepare and check the copy}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.account_id"
+     },
+     "play_brief": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.play_brief"
+     },
+     "best_contact": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.best_contact"
+     },
+     "email_subject": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email_subject"
+     },
+     "email_p1": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email_p1"
+     },
+     "email_p2": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email_p2"
+     },
+     "email_p3": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email_p3"
+     },
+     "email2_p1": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email2_p1"
+     },
+     "email2_p2": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email2_p2"
+     },
+     "email_draft": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email_draft"
+     },
+     "email_followup": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.email_followup"
+     },
+     "play_status": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.play_status"
+     },
+     "cooldown_until": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.cooldown_until"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "upsert-audiences-record",
+     "actionPackageId": "{{set:AUDIENCES_PKG}}",
+     "inputMappingConfig": {
+      "entityType": {
+       "type": "static",
+       "value": "ACCOUNT"
+      },
+      "lookupFields|selectedLookupFields": {
+       "type": "static",
+       "value": [
+        "id"
+       ]
+      },
+      "lookupFields|id": {
+       "type": "reference",
+       "expression": "{{account_id}}"
+      },
+      "recordFields|selectedRecordFields": {
+       "type": "static",
+       "value": [
+        "{{field:Play Brief}}",
+        "{{field:Best Contact}}",
+        "{{field:Email Subject}}",
+        "{{field:Email P1}}",
+        "{{field:Email P2}}",
+        "{{field:Email P3}}",
+        "{{field:Email 2 P1}}",
+        "{{field:Email 2 P2}}",
+        "{{field:Email Draft}}",
+        "{{field:Email 2}}",
+        "{{field:Play Status}}",
+        "{{field:Cooldown Until}}"
+       ]
+      },
+      "recordFields|removeNullValues": {
+       "type": "static",
+       "value": true
+      },
+      "recordFields|{{field:Play Brief}}": {
+       "type": "reference",
+       "expression": "{{play_brief}}"
+      },
+      "recordFields|{{field:Best Contact}}": {
+       "type": "reference",
+       "expression": "{{best_contact}}"
+      },
+      "recordFields|{{field:Email Subject}}": {
+       "type": "reference",
+       "expression": "{{email_subject}}"
+      },
+      "recordFields|{{field:Email P1}}": {
+       "type": "reference",
+       "expression": "{{email_p1}}"
+      },
+      "recordFields|{{field:Email P2}}": {
+       "type": "reference",
+       "expression": "{{email_p2}}"
+      },
+      "recordFields|{{field:Email P3}}": {
+       "type": "reference",
+       "expression": "{{email_p3}}"
+      },
+      "recordFields|{{field:Email 2 P1}}": {
+       "type": "reference",
+       "expression": "{{email2_p1}}"
+      },
+      "recordFields|{{field:Email 2 P2}}": {
+       "type": "reference",
+       "expression": "{{email2_p2}}"
+      },
+      "recordFields|{{field:Email Draft}}": {
+       "type": "reference",
+       "expression": "{{email_draft}}"
+      },
+      "recordFields|{{field:Email 2}}": {
+       "type": "reference",
+       "expression": "{{email_followup}}"
+      },
+      "recordFields|{{field:Play Status}}": {
+       "type": "reference",
+       "expression": "{{play_status}}"
+      },
+      "recordFields|{{field:Cooldown Until}}": {
+       "type": "reference",
+       "expression": "{{cooldown_until}}"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "nodeType": "conditional",
+   "name": "Contact chosen?",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Save drafts and hold}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.contact_id"
+     }
+    }
+   },
+   "conditionalMode": "rules",
+   "rulesConditionalConfig": {
+    "rules": [
+     {
+      "id": "has_contact",
+      "name": "Contact chosen",
+      "condition": {
+       "type": "GroupOp",
+       "combinationMode": "And",
+       "items": [
+        {
+         "type": "BinOp",
+         "dataPath": [
+          "contact_id"
+         ],
+         "operator": "NotEmpty"
+        }
+       ]
+      }
+     }
+    ],
+    "endRunOnNoMatch": true
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Mark the chosen contact",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Contact chosen?}}",
+     "ruleId": "has_contact"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.contact_id"
+     },
+     "chosen_play": {
+      "type": "string",
+      "sourceNodeId": "{{node:Prepare and check the copy}}",
+      "sourcePath": "$.chosen_play"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "upsert-audiences-record",
+     "actionPackageId": "{{set:AUDIENCES_PKG}}",
+     "inputMappingConfig": {
+      "entityType": {
+       "type": "static",
+       "value": "CONTACT"
+      },
+      "lookupFields|selectedLookupFields": {
+       "type": "static",
+       "value": [
+        "id"
+       ]
+      },
+      "lookupFields|id": {
+       "type": "reference",
+       "expression": "{{contact_id}}"
+      },
+      "recordFields|selectedRecordFields": {
+       "type": "static",
+       "value": [
+        "{{field:Chosen For Play}}"
+       ]
+      },
+      "recordFields|{{field:Chosen For Play}}": {
+       "type": "reference",
+       "expression": "{{chosen_play}}"
+      },
+      "recordFields|removeNullValues": {
+       "type": "static",
+       "value": true
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

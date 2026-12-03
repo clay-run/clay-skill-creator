@@ -1,0 +1,260 @@
+{
+ "_example": "EXAMPLE ONLY. This is one agency's ICP (a GTM engineering agency), kept so you can see a filled-in file and so the scoring tests have a fixed base. Never ship it as a user's answers: Phase 1 builds the user's own icp.json from their answers.",
+ "prefix": "ABM ·",
+ "field_prefix": "ABM",
+ "segments": [
+  {
+   "key": "b2b_saas",
+   "label": "SaaS revenue leaders",
+   "multiplier": 1.0,
+   "industries": [
+    "SOFTWARE_DEVELOPMENT",
+    "TECHNOLOGY_INFORMATION_AND_INTERNET",
+    "DATA_INFRASTRUCTURE_AND_ANALYTICS",
+    "BUSINESS_INTELLIGENCE_PLATFORMS",
+    "DATA_SECURITY_SOFTWARE_PRODUCTS",
+    "DESKTOP_COMPUTING_SOFTWARE_PRODUCTS",
+    "EMBEDDED_SOFTWARE_PRODUCTS",
+    "MOBILE_COMPUTING_SOFTWARE_PRODUCTS",
+    "COMPUTER_AND_NETWORK_SECURITY",
+    "COMPUTER_SOFTWARE",
+    "INTERNET",
+    "INFORMATION_TECHNOLOGY_AND_SERVICES",
+    "COMPUTER_NETWORK_SECURITY",
+    "COMPUTER_NETWORKING",
+    "INFORMATION_SERVICES"
+   ],
+   "description": "B2B software, SaaS or tech scale-ups selling to businesses"
+  },
+  {
+   "key": "creative_or_staffing_agency",
+   "label": "Agency and staffing owners",
+   "multiplier": 0.95,
+   "industries": [
+    "MOVIES_VIDEOS_AND_SOUND",
+    "DESIGN_SERVICES",
+    "ANIMATION_AND_POST_PRODUCTION",
+    "BROADCAST_MEDIA_PRODUCTION_AND_DISTRIBUTION",
+    "ONLINE_AUDIO_AND_VIDEO_MEDIA",
+    "MEDIA_PRODUCTION",
+    "DESIGN",
+    "MOTION_PICTURES_AND_FILM",
+    "GRAPHIC_DESIGN",
+    "ANIMATION",
+    "ONLINE_MEDIA",
+    "BROADCAST_MEDIA",
+    "EXECUTIVE_SEARCH_SERVICES",
+    "HUMAN_RESOURCES_SERVICES",
+    "TEMPORARY_HELP_SERVICES",
+    "STAFFING_AND_RECRUITING",
+    "HUMAN_RESOURCES",
+    "OUTSOURCING_OFFSHORING"
+   ],
+   "description": "creative, video-production, recruiting or staffing agencies"
+  },
+  {
+   "key": "established_b2b_or_pe",
+   "label": "Established B2B and PE",
+   "multiplier": 0.85,
+   "industries": [
+    "IT_SERVICES_AND_IT_CONSULTING",
+    "BUSINESS_CONSULTING_AND_SERVICES",
+    "TRANSPORTATION_LOGISTICS_SUPPLY_CHAIN_AND_STORAGE",
+    "TRUCK_TRANSPORTATION",
+    "FREIGHT_AND_PACKAGE_TRANSPORTATION",
+    "WAREHOUSING_AND_STORAGE",
+    "MANUFACTURING",
+    "INDUSTRIAL_MACHINERY_MANUFACTURING",
+    "MACHINERY_MANUFACTURING",
+    "ENGINEERING_SERVICES",
+    "PROFESSIONAL_SERVICES",
+    "LOGISTICS_AND_SUPPLY_CHAIN",
+    "WHOLESALE",
+    "MACHINERY",
+    "ACCOUNTING",
+    "MANAGEMENT_CONSULTING",
+    "PACKAGING_AND_CONTAINERS",
+    "ELECTRICAL_ELECTRONIC_MANUFACTURING",
+    "BUILDING_MATERIALS",
+    "LEGAL_SERVICES",
+    "PACKAGE_FREIGHT_DELIVERY",
+    "INDUSTRIAL_AUTOMATION",
+    "VENTURE_CAPITAL_AND_PRIVATE_EQUITY_PRINCIPALS",
+    "VENTURE_CAPITAL_PRIVATE_EQUITY",
+    "INVESTMENT_MANAGEMENT"
+   ],
+   "description": "established B2B firms (services, distribution, manufacturing, professional services) or private equity funds"
+  }
+ ],
+ "regions": [
+  {
+   "name": "US",
+   "points": 20,
+   "countries": [
+    "united states",
+    "usa",
+    "us",
+    "united states of america"
+   ]
+  },
+  {
+   "name": "Western Europe",
+   "points": 10,
+   "countries": [
+    "united kingdom",
+    "uk",
+    "ireland",
+    "france",
+    "germany",
+    "netherlands",
+    "belgium",
+    "luxembourg",
+    "sweden",
+    "denmark",
+    "norway",
+    "finland",
+    "switzerland",
+    "austria",
+    "spain",
+    "portugal",
+    "italy"
+   ]
+  }
+ ],
+ "employees": {
+  "min": 10,
+  "max": 500,
+  "points": {
+   "core": 30,
+   "large": 15,
+   "unknown": 10,
+   "small": 10
+  }
+ },
+ "revenue_floor": 1000000,
+ "revenue_floor_label": "$1M",
+ "gates": {
+  "competitor": true,
+  "b2c": true,
+  "pre_revenue": true
+ },
+ "exclusions": {
+  "competitor_industries": [
+   "MARKETING_AND_ADVERTISING",
+   "ADVERTISING_SERVICES",
+   "MARKETING_SERVICES"
+  ],
+  "competitor_words": [
+   "lead generation",
+   "appointment setting",
+   "sdr-as-a-service",
+   "sdr as a service",
+   "cold email",
+   "linkedin outreach",
+   "demand generation",
+   "outbound agency"
+  ],
+  "competitor_description": "sells lead generation, outbound, appointment setting, demand generation, growth or GTM agency services, or SDR as a service. Creative, video and recruiting agencies are NOT competitors",
+  "b2c_industries": [
+   "RETAIL_APPAREL_AND_FASHION",
+   "ONLINE_AND_MAIL_ORDER_RETAIL",
+   "WELLNESS_AND_FITNESS_SERVICES",
+   "PERSONAL_CARE_PRODUCT_MANUFACTURING",
+   "FOOD_AND_BEVERAGE_MANUFACTURING",
+   "CONSUMER_GOODS",
+   "RETAIL",
+   "COSMETICS",
+   "FOOD_BEVERAGES",
+   "APPAREL_FASHION",
+   "HEALTH_WELLNESS_AND_FITNESS",
+   "SUPERMARKETS",
+   "CONSUMER_SERVICES",
+   "CONSUMER_ELECTRONICS"
+  ],
+  "b2c_words": [
+   "direct-to-consumer",
+   "to consumers",
+   "online retailer",
+   "subscription box",
+   "mobile app for",
+   "sold online"
+  ],
+  "pre_revenue_words": [
+   "pre-seed",
+   "no paying customers",
+   "no customers yet"
+  ],
+  "other_excluded_domains": []
+ },
+ "tiers": {
+  "A": 85,
+  "B": 65,
+  "C": 50
+ },
+ "hold_cold_segment": "b2b_saas",
+ "revisit": {
+  "min_months": 3,
+  "max_months": 12,
+  "reasons": [
+   "Budget",
+   "No decision",
+   "Board",
+   "Prioritised",
+   "Timing"
+  ]
+ },
+ "lost_exclude_reasons": [
+  "Not a fit"
+ ],
+ "lost_months": 12,
+ "stalled_months": 12,
+ "crm_markers": {
+  "referral": {
+   "entity": "deals",
+   "field": "Next step",
+   "operator": "Contain",
+   "value": "intro"
+  },
+  "champion": {
+   "entity": "people",
+   "field": "Lifecycle Stage (contact)",
+   "operator": "Equal",
+   "value": "evangelist"
+  },
+  "engaged": {
+   "entity": "companies",
+   "field": "Lifecycle Stage",
+   "operator": "Equal",
+   "value": "marketingqualifiedlead"
+  },
+  "customer": {
+   "entity": "companies",
+   "field": "Lifecycle Stage",
+   "operator": "Equal",
+   "value": "customer"
+  }
+ },
+ "offer": "We build and run a done-for-you GTM system for B2B teams: email and LinkedIn outbound, warm ABM plays and a RevOps foundation.",
+ "company_name": "Example Agency",
+ "sender": {
+  "name": "Sam Example",
+  "role": "co-founder",
+  "voice": "a builder who shows the system, not a marketer"
+ },
+ "proof": [
+  "We've built 180+ GTM systems that have generated $18M+ in client revenue."
+ ],
+ "use_proof": false,
+ "banned_extra": [],
+ "plays": [
+  "lost_proposal",
+  "champion_moved",
+  "stalled_deal",
+  "engaged",
+  "new_head",
+  "pre_hire"
+ ],
+ "cooldown_days": 14,
+ "website_visits": false,
+ "scope_domains": []
+}

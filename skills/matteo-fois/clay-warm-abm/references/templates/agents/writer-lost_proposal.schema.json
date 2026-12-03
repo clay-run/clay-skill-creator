@@ -1,0 +1,62 @@
+{
+ "best_contact_name": {
+  "type": "string",
+  "description": "Full name of the one person to contact. Must be an existing contact on this account. Empty if none fits."
+ },
+ "best_contact_title": {
+  "type": "string",
+  "description": "That person's current title"
+ },
+ "best_contact_email": {
+  "type": "string",
+  "description": "The chosen contact's email exactly as stored on their record. Empty if none. Never guessed."
+ },
+ "best_contact_id": {
+  "type": "string",
+  "description": "The record id of the chosen person, the number shown as id on their contact record. Empty if no one fits. Never guessed."
+ },
+ "contact_reason": {
+  "type": "string",
+  "description": "One sentence: why this person for this play"
+ },
+ "channel": {
+  "type": "string",
+  "description": "email or linkedin"
+ },
+ "why_now": {
+  "type": "string",
+  "description": "One sentence: why now, naming the note (with its date) or the record field used (internal field)."
+ },
+ "subject": {
+  "type": "string",
+  "description": "Two to four lowercase words (all lowercase, names too), naming the company or the proposal."
+ },
+ "para_1": {
+  "type": "string",
+  "description": "Email 1, paragraph 1, 20 to 30 words: the proposal in plain words, the month it went on hold, and the real reason from the closed lost note, paraphrased kindly."
+ },
+ "para_2": {
+  "type": "string",
+  "description": "Email 1, paragraph 2, 25 to 35 words: what has changed since, tied to the date or condition they set for coming back (now passed or likely met), linked to one problem still open as an assumption, with an offer to show what the plan looks like now."
+ },
+ "para_3": {
+  "type": "string",
+  "description": "Email 1, paragraph 3, 6 to 12 words: one question tied to their own condition, answerable in five words or fewer."
+ },
+ "email2_p1": {
+  "type": "string",
+  "description": "Email 2 (reply in the same thread, day 3), paragraph 1, 25 to 45 words: what they liked, from the notes, and the smallest way to start on it now. May add the exact verified proof sentence. No ask."
+ },
+ "email2_p2": {
+  "type": "string",
+  "description": "Email 2, paragraph 2, 6 to 15 words: one ask for a 15-minute look with no commitment, tied to their timing."
+ },
+ "linkedin_note": {
+  "type": "string",
+  "description": "A LinkedIn message under 280 characters, same angle as email 1, no links."
+ },
+ "risk_flags": {
+  "type": "string",
+  "description": "Only a real blocker (a date not yet reached, a different decision maker blocking, no email, notes contradicting the record), else 'none'"
+ }
+}

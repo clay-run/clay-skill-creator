@@ -1,0 +1,8 @@
+{"_about": "Two emails for one play's sequence: email 1 starts a thread on day 0, email 2 replies in the same thread 3 days later. Every value comes from the account's draft fields, so the sequence sends exactly what the play wrote and the person approved. Render with --set VARIANT=<variant id from clay sequences get>, then remove this _about key (build_sequence.py does both).",
+ "ops": [
+  {"op": "addStep", "variantId": "{{set:VARIANT}}", "emailType": "NEW_EMAIL_THREAD", "delayDays": 0,
+   "subject": "{{lead:{{field:Email Subject}}|Email subject}}",
+   "body": "Hi {{lead:first_name|First name}},\n\n{{lead:{{field:Email P1}}|Paragraph 1}}\n\n{{lead:{{field:Email P2}}|Paragraph 2}}\n\n{{lead:{{field:Email P3}}|Paragraph 3}}\n\n{{sender.senderFirstName}}"},
+  {"op": "addStep", "variantId": "{{set:VARIANT}}", "emailType": "REPLY_TO_THREAD", "delayDays": 3,
+   "body": "Hi {{lead:first_name|First name}},\n\n{{lead:{{field:Email 2 P1}}|Email 2 paragraph 1}}\n\n{{lead:{{field:Email 2 P2}}|Email 2 paragraph 2}}\n\n{{sender.senderFirstName}}"}
+ ]}

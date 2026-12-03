@@ -1,0 +1,732 @@
+{
+ "_about": "Scoring workflow. Fires when a company enters the Scoring queue (never scored, or Rescore true). Rules first (free); the research agent runs only when CRM data is missing; score.py sets tier, lane and play; the write sets Rescore false so the account leaves the queue. Built with scripts/build_workflow.py. Draft only.",
+ "name": "{{icp:prefix}} Scoring",
+ "triggers": [
+  {
+   "name": "Scoring queue",
+   "spec": {
+    "triggerType": "audience_segment",
+    "segmentId": "{{seg:Scoring queue}}",
+    "entityType": "ACCOUNT"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "nodeType": "code",
+   "name": "Fit from CRM data",
+   "code_file": "fit_rules.py",
+   "description": "Works out region, size, revenue, ICP line and exclusions from the CRM fields. Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Scoring queue}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "industry": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Industry}}']"
+     },
+     "employees": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Employee count}}']"
+     },
+     "revenue": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Annual revenue}}']"
+     },
+     "country": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Country}}']"
+     },
+     "description": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Description}}']"
+     },
+     "about": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:About Us}}']"
+     },
+     "lifecycle": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Lifecycle Stage}}']"
+     },
+     "domain": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Domain}}']"
+     }
+    }
+   },
+   "outputSchema": {
+    "hq_region": {
+     "type": "string",
+     "description": "Target region name, Other or Unknown"
+    },
+    "revenue_band": {
+     "type": "string",
+     "description": "above_floor, below_floor or unknown"
+    },
+    "employee_band": {
+     "type": "string",
+     "description": "small, core, large or unknown"
+    },
+    "segment": {
+     "type": "string",
+     "description": "ICP line key or other"
+    },
+    "competitor": {
+     "type": "boolean",
+     "description": "A competitor"
+    },
+    "consumer_business": {
+     "type": "boolean",
+     "description": "B2C"
+    },
+    "pre_revenue_or_solo": {
+     "type": "boolean",
+     "description": "Pre-revenue or solo"
+    },
+    "fit_evidence": {
+     "type": "string",
+     "description": "Facts used"
+    },
+    "needs_research": {
+     "type": "boolean",
+     "description": "CRM data too thin, send to the research agent"
+    },
+    "customer": {
+     "type": "boolean",
+     "description": "Lifecycle is customer"
+    }
+   }
+  },
+  {
+   "nodeType": "conditional",
+   "name": "CRM data missing?",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Fit from CRM data}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "needs_research": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Fit from CRM data}}",
+      "sourcePath": "$.needs_research"
+     }
+    }
+   },
+   "conditionalMode": "rules",
+   "rulesConditionalConfig": {
+    "rules": [
+     {
+      "id": "missing",
+      "name": "Missing data, research it",
+      "condition": {
+       "type": "GroupOp",
+       "combinationMode": "And",
+       "items": [
+        {
+         "type": "BinOp",
+         "dataPath": [
+          "needs_research"
+         ],
+         "operator": "True"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "nodeType": "agent",
+   "name": "Fit research",
+   "agent": {
+    "plain": true,
+    "agent_name": "{{icp:prefix}} Fit research (CRM fields only)",
+    "prompt_file": "fit-research.prompt.md",
+    "schema_file": "fit-research.schema.json"
+   },
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:CRM data missing?}}",
+     "ruleId": "missing"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "company_name": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Company name}}']"
+     },
+     "domain": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Domain}}']"
+     },
+     "industry": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Industry}}']"
+     },
+     "employees": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Employee count}}']"
+     },
+     "revenue": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Annual revenue}}']"
+     },
+     "country": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Country}}']"
+     },
+     "description": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Description}}']"
+     },
+     "about": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:About Us}}']"
+     }
+    }
+   },
+   "description": "Researches fit only when CRM data is missing. Plain agent: its only inputs are the CRM fields listed here, so it cannot read scores or fields from other builds."
+  },
+  {
+   "nodeType": "merge",
+   "name": "Fit inputs",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Fit research}}"
+    },
+    {
+     "sourceNode": "{{node:CRM data missing?}}",
+     "isDefaultRoute": true
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hq_region": {
+      "type": "string"
+     },
+     "revenue_band": {
+      "type": "string"
+     },
+     "employee_band": {
+      "type": "string"
+     },
+     "segment": {
+      "type": "string"
+     },
+     "fit_evidence": {
+      "type": "string"
+     },
+     "competitor": {
+      "type": "boolean"
+     },
+     "consumer_business": {
+      "type": "boolean"
+     },
+     "pre_revenue_or_solo": {
+      "type": "boolean"
+     }
+    }
+   },
+   "mergeInputMappingConfig": {
+    "hq_region": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_hq_region}}",
+       "sourceBindings": {
+        "a_hq_region": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.hq_region"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_hq_region}}",
+       "sourceBindings": {
+        "r_hq_region": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.hq_region"
+        }
+       }
+      }
+     ]
+    },
+    "revenue_band": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_revenue_band}}",
+       "sourceBindings": {
+        "a_revenue_band": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.revenue_band"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_revenue_band}}",
+       "sourceBindings": {
+        "r_revenue_band": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.revenue_band"
+        }
+       }
+      }
+     ]
+    },
+    "employee_band": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_employee_band}}",
+       "sourceBindings": {
+        "a_employee_band": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.employee_band"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_employee_band}}",
+       "sourceBindings": {
+        "r_employee_band": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.employee_band"
+        }
+       }
+      }
+     ]
+    },
+    "segment": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_segment}}",
+       "sourceBindings": {
+        "a_segment": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.segment"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_segment}}",
+       "sourceBindings": {
+        "r_segment": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.segment"
+        }
+       }
+      }
+     ]
+    },
+    "fit_evidence": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_fit_evidence}}",
+       "sourceBindings": {
+        "a_fit_evidence": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.fit_evidence"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_fit_evidence}}",
+       "sourceBindings": {
+        "r_fit_evidence": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.fit_evidence"
+        }
+       }
+      }
+     ]
+    },
+    "competitor": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_competitor}}",
+       "sourceBindings": {
+        "a_competitor": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.competitor"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_competitor}}",
+       "sourceBindings": {
+        "r_competitor": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.competitor"
+        }
+       }
+      }
+     ]
+    },
+    "consumer_business": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_consumer_business}}",
+       "sourceBindings": {
+        "a_consumer_business": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.consumer_business"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_consumer_business}}",
+       "sourceBindings": {
+        "r_consumer_business": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.consumer_business"
+        }
+       }
+      }
+     ]
+    },
+    "pre_revenue_or_solo": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{a_pre_revenue_or_solo}}",
+       "sourceBindings": {
+        "a_pre_revenue_or_solo": {
+         "sourceNodeId": "{{node:Fit research}}",
+         "sourcePath": "$.pre_revenue_or_solo"
+        }
+       }
+      },
+      {
+       "type": "reference",
+       "expression": "{{r_pre_revenue_or_solo}}",
+       "sourceBindings": {
+        "r_pre_revenue_or_solo": {
+         "sourceNodeId": "{{node:Fit from CRM data}}",
+         "sourcePath": "$.pre_revenue_or_solo"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "nodeType": "code",
+   "name": "Score fit, lane and play",
+   "code_file": "score.py",
+   "description": "Tier, warmth, intent, lane (P1 to P5) and one play. Free.",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Fit inputs}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields.id"
+     },
+     "hq_region": {
+      "type": "string",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.hq_region"
+     },
+     "revenue_band": {
+      "type": "string",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.revenue_band"
+     },
+     "employee_band": {
+      "type": "string",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.employee_band"
+     },
+     "segment": {
+      "type": "string",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.segment"
+     },
+     "fit_evidence": {
+      "type": "string",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.fit_evidence"
+     },
+     "competitor": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.competitor"
+     },
+     "consumer_business": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.consumer_business"
+     },
+     "pre_revenue_or_solo": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Fit inputs}}",
+      "sourcePath": "$.pre_revenue_or_solo"
+     },
+     "customer": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Fit from CRM data}}",
+      "sourcePath": "$.customer"
+     },
+     "crm_warmth": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:CRM Warmth}}']"
+     },
+     "last_signal": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Last Signal}}']"
+     },
+     "last_signal_at": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Last Signal At}}']"
+     },
+     "cooldown_until": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Cooldown Until}}']"
+     },
+     "current_priority": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Priority}}']"
+     },
+     "current_play": {
+      "sourceNodeId": "{{node:Scoring queue}}",
+      "sourcePath": "$.fields['{{name:Play}}']"
+     }
+    }
+   },
+   "outputSchema": {
+    "account_id": {
+     "type": "number",
+     "description": "Audiences account id"
+    },
+    "fit_score": {
+     "type": "number",
+     "description": "Fit 0 to 100"
+    },
+    "tier": {
+     "type": "string",
+     "description": "A, B, C, D, Review or Out"
+    },
+    "fit_line": {
+     "type": "string",
+     "description": "ICP line"
+    },
+    "warmth": {
+     "type": "string",
+     "description": "Warmest relationship"
+    },
+    "intent_score": {
+     "type": "number",
+     "description": "Signal strength after the fade"
+    },
+    "priority": {
+     "type": "string",
+     "description": "P1, P2, P3, P4, P5, Hold or Customer"
+    },
+    "play": {
+     "type": "string",
+     "description": "One play for P1/P2, blank otherwise"
+    },
+    "rationale": {
+     "type": "string",
+     "description": "One-line reason"
+    },
+    "scored_at": {
+     "type": "string",
+     "description": "When scored, ISO 8601"
+    },
+    "rescore": {
+     "type": "boolean",
+     "description": "Always false: leaves the scoring queue"
+    }
+   }
+  },
+  {
+   "nodeType": "tool",
+   "name": "Write score to Audiences",
+   "incomingEdges": [
+    {
+     "sourceNode": "{{node:Score fit, lane and play}}"
+    }
+   ],
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "number",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.account_id"
+     },
+     "fit_score": {
+      "type": "number",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.fit_score"
+     },
+     "tier": {
+      "type": "string",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.tier"
+     },
+     "fit_line": {
+      "type": "string",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.fit_line"
+     },
+     "warmth": {
+      "type": "string",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.warmth"
+     },
+     "intent_score": {
+      "type": "number",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.intent_score"
+     },
+     "priority": {
+      "type": "string",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.priority"
+     },
+     "play": {
+      "type": "string",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.play"
+     },
+     "rationale": {
+      "type": "string",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.rationale"
+     },
+     "scored_at": {
+      "type": "string",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.scored_at"
+     },
+     "rescore": {
+      "type": "boolean",
+      "sourceNodeId": "{{node:Score fit, lane and play}}",
+      "sourcePath": "$.rescore"
+     }
+    }
+   },
+   "tools": [
+    {
+     "toolType": "clay_action",
+     "actionKey": "upsert-audiences-record",
+     "actionPackageId": "{{set:AUDIENCES_PKG}}",
+     "inputMappingConfig": {
+      "entityType": {
+       "type": "static",
+       "value": "ACCOUNT"
+      },
+      "lookupFields|selectedLookupFields": {
+       "type": "static",
+       "value": [
+        "id"
+       ]
+      },
+      "lookupFields|id": {
+       "type": "reference",
+       "expression": "{{account_id}}"
+      },
+      "recordFields|selectedRecordFields": {
+       "type": "static",
+       "value": [
+        "{{field:Fit Score}}",
+        "{{field:Tier}}",
+        "{{field:Fit Line}}",
+        "{{field:Warmth}}",
+        "{{field:Intent Score}}",
+        "{{field:Priority}}",
+        "{{field:Play}}",
+        "{{field:Rationale}}",
+        "{{field:Scored At}}",
+        "{{field:Rescore}}"
+       ]
+      },
+      "recordFields|removeNullValues": {
+       "type": "static",
+       "value": false
+      },
+      "recordFields|{{field:Fit Score}}": {
+       "type": "reference",
+       "expression": "{{fit_score}}"
+      },
+      "recordFields|{{field:Tier}}": {
+       "type": "reference",
+       "expression": "{{tier}}"
+      },
+      "recordFields|{{field:Fit Line}}": {
+       "type": "reference",
+       "expression": "{{fit_line}}"
+      },
+      "recordFields|{{field:Warmth}}": {
+       "type": "reference",
+       "expression": "{{warmth}}"
+      },
+      "recordFields|{{field:Intent Score}}": {
+       "type": "reference",
+       "expression": "{{intent_score}}"
+      },
+      "recordFields|{{field:Priority}}": {
+       "type": "reference",
+       "expression": "{{priority}}"
+      },
+      "recordFields|{{field:Play}}": {
+       "type": "reference",
+       "expression": "{{play}}"
+      },
+      "recordFields|{{field:Rationale}}": {
+       "type": "reference",
+       "expression": "{{rationale}}"
+      },
+      "recordFields|{{field:Scored At}}": {
+       "type": "reference",
+       "expression": "{{scored_at}}"
+      },
+      "recordFields|{{field:Rescore}}": {
+       "type": "reference",
+       "expression": "{{rescore}}"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

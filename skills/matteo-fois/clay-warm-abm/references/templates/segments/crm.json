@@ -1,0 +1,273 @@
+{
+ "_about": "Reference filters, rendered from the example ICP. build_segments.py builds the real ones from the user's icp.json and ids.json; this file shows their shape. Placeholders {{field:...}} are Audiences field ids.",
+ "segments": [
+  {
+   "name": "{{icp:prefix}} CRM Lost proposal",
+   "key": "CRM Lost proposal",
+   "entity": "companies",
+   "description": "A deal closed lost in the last 12 months, not lost as a bad fit.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "is_won",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "is_won"
+      ],
+      "operator": "False",
+      "entityType": "CUSTOM"
+     },
+     {
+      "type": "BinOp",
+      "key": "is_closed",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "is_closed"
+      ],
+      "operator": "True",
+      "entityType": "CUSTOM"
+     },
+     {
+      "type": "BinOp",
+      "key": "close_date",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "close_date"
+      ],
+      "operator": "WithinLast",
+      "entityType": "CUSTOM",
+      "value": 12,
+      "timeUnit": "month"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Closed Lost Reason}}",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "{{field:Closed Lost Reason}}"
+      ],
+      "operator": "NotContain",
+      "entityType": "CUSTOM",
+      "value": "Not a fit"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} CRM Revisit window",
+   "key": "CRM Revisit window",
+   "entity": "companies",
+   "description": "Lost 3 to 12 months ago on a timing-type reason: the time they asked for has passed.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "is_won",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "is_won"
+      ],
+      "operator": "False",
+      "entityType": "CUSTOM"
+     },
+     {
+      "type": "BinOp",
+      "key": "is_closed",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "is_closed"
+      ],
+      "operator": "True",
+      "entityType": "CUSTOM"
+     },
+     {
+      "type": "BinOp",
+      "key": "close_date",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "close_date"
+      ],
+      "operator": "WithinLast",
+      "entityType": "CUSTOM",
+      "value": 12,
+      "timeUnit": "month"
+     },
+     {
+      "type": "BinOp",
+      "key": "close_date",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "close_date"
+      ],
+      "operator": "NotWithinLast",
+      "entityType": "CUSTOM",
+      "value": 3,
+      "timeUnit": "month"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Closed Lost Reason}}",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "{{field:Closed Lost Reason}}"
+      ],
+      "operator": "ContainAny",
+      "entityType": "CUSTOM",
+      "value": [
+       "Budget",
+       "No decision",
+       "Board",
+       "Prioritised",
+       "Timing"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} CRM Stalled deal",
+   "key": "CRM Stalled deal",
+   "entity": "companies",
+   "description": "An open deal whose close date passed in the last 12 months.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "is_closed",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "is_closed"
+      ],
+      "operator": "False",
+      "entityType": "CUSTOM"
+     },
+     {
+      "type": "BinOp",
+      "key": "close_date",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "close_date"
+      ],
+      "operator": "WithinLast",
+      "entityType": "CUSTOM",
+      "value": 12,
+      "timeUnit": "month"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} CRM Champion moved",
+   "key": "CRM Champion moved",
+   "entity": "companies",
+   "description": "A past champion now works here, and the company is not a customer.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Lifecycle Stage (contact)}}",
+      "dataPath": [
+       "contact_entity_field_values",
+       "field",
+       "{{field:Lifecycle Stage (contact)}}"
+      ],
+      "operator": "Equal",
+      "entityType": "CONTACT",
+      "value": "evangelist"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Lifecycle Stage}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Lifecycle Stage}}"
+      ],
+      "operator": "NotEqual",
+      "entityType": "ACCOUNT",
+      "value": "customer"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} CRM Engaged",
+   "key": "CRM Engaged",
+   "entity": "companies",
+   "description": "Engaged with you but has no deal yet.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "{{field:Lifecycle Stage}}",
+      "dataPath": [
+       "account_entity_field_values",
+       "field",
+       "{{field:Lifecycle Stage}}"
+      ],
+      "operator": "Equal",
+      "entityType": "ACCOUNT",
+      "value": "marketingqualifiedlead"
+     }
+    ]
+   }
+  },
+  {
+   "name": "{{icp:prefix}} CRM Referral",
+   "key": "CRM Referral",
+   "entity": "companies",
+   "description": "An open deal that came from a referral.",
+   "filter": {
+    "type": "GroupOp",
+    "combinationMode": "And",
+    "items": [
+     {
+      "type": "BinOp",
+      "key": "is_closed",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "is_closed"
+      ],
+      "operator": "False",
+      "entityType": "CUSTOM"
+     },
+     {
+      "type": "BinOp",
+      "key": "{{field:Next step}}",
+      "dataPath": [
+       "opportunity",
+       "field",
+       "{{field:Next step}}"
+      ],
+      "operator": "Contain",
+      "entityType": "CUSTOM",
+      "value": "intro"
+     }
+    ]
+   }
+  }
+ ]
+}
