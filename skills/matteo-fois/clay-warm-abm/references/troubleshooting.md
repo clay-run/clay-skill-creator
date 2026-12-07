@@ -17,12 +17,15 @@ streams. When an error is not in this list: stop, show it, and ask. Do not retry
 
 | Check that failed | Fix for the person |
 |---|---|
-| No deals in Audiences (`count from opportunities` is 0) | In Clay: Audiences, Add data, Add source, HubSpot. Turn Import on for Deals with stage, close date, amount, closed lost reason and next step. Deals only reach Audiences this way. |
-| Companies have no people linked (`count from companies where people.exists(title is_not_null)` is 0) | In the HubSpot import settings for People, add the company association, then re-import. Without it no contact can be chosen. |
-| Closed Lost Reason or Next step missing on deals | Add those HubSpot properties to the Deals import and re-import. |
-| CRM is not HubSpot (`origin_source_type` is not HUBSPOT, or no HubSpot connection) | Stop: v1 supports HubSpot only. |
+| No deals in Audiences (`count from opportunities` is 0) | In Clay: Audiences, Add data, Add source, their CRM. Turn Import on for Deals (Opportunities in Salesforce) with stage, close date, amount, closed lost reason and next step. Deals only reach Audiences this way. |
+| Companies have no people linked (`count from companies where people.exists(title is_not_null)` is 0) | In the CRM import settings for People, add the link to their company, then re-import. Without it no contact can be chosen. |
+| Closed Lost Reason or Next step missing on deals | Add those deal fields (HubSpot properties, or Salesforce opportunity fields such as a custom loss reason) to the Deals import and re-import. Salesforce: if there is no lost reason field at all, use `revisit.date_only`. |
+| CRM detected wrongly (data from two CRMs, or an import tool in between) | Ask which CRM the deals and notes live in, rerun preflight with `--crm hubspot`, `--crm salesforce` or `--crm other`, and set `crm` in `icp.json` to match. |
 | No HubSpot connection (`clay app-accounts list --filter type=hubspot` is empty) | Connect HubSpot in Clay (Settings, Connections). The CLI cannot create connections. |
-| Notes not readable for the test record | Check the HubSpot connection has access to notes; the record's `Sync status` must hold a HubSpot id. |
+| No Salesforce connection (check 6) | Connect Salesforce in Clay (Settings, Connections); the CLI cannot. It shows in `clay workflows actions list` under the Salesforce actions' `availableAppAccounts`. Or build without notes: `--crm other`. |
+| Notes not readable for the test record | HubSpot: check the connection has access to notes; the record's `Sync status` must hold a HubSpot id. Salesforce: the connected user needs read access to Tasks, Events, Opportunities, Contact Roles and Contacts; the record's `Sync status` must hold the Account id (starts with 001). |
+| A Salesforce read step fails (`INVALID_FIELD`, `MALFORMED_QUERY`, a field the org hides) | Read the query in "Find the Salesforce record" (q_tasks ... q_people) in `runs steps`. A field missing for that user (for example NextStep or Description hidden by field-level security) is fixed in Salesforce permissions. Stop and tell the person; never edit the query to read a different object. |
+| "Find the Salesforce record" finds no id on a synced company | The sync status holds no Account id in a shape the step knows. Show the person the record's `Sync status` value (`clay audiences records get`) and stop: the plays still work without notes, and the shape can be added to `find_salesforce_id.py`. |
 | `ERROR_WORKSPACE_SALES_REP_CREDIT_LIMIT_REACHED` | A per-user monthly limit, separate from the workspace balance. Only a workspace admin can raise it in Clay. |
 
 ## Building

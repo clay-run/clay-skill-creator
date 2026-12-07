@@ -29,7 +29,8 @@ BANNED = ["re-pitch", "repitch", "reduced rate", "discount", "% off", "special o
           "one more thought", "quick follow", "previous email", "last email", "my email", "as mentioned",
           "following on", "curious", "stayed with me", "the record shows", "records show", "our records",
           "our notes", "my notes", "the notes", "your notes", "debrief", "in our crm", "our crm", "crm record",
-          "hubspot notes", "hubspot record", "in clay", "clay record", "clay audiences", "according to our",
+          "hubspot notes", "hubspot record", "our hubspot", "salesforce notes", "salesforce record", "our salesforce",
+          "in clay", "clay record", "clay audiences", "according to our",
           "leverage", "synergy", "seamless", "cutting-edge", "innovative", "empower", "last touch", "touchpoint",
           "deal stage", "pipeline stage", "meant a lot", "it showed", "really enjoyed", "took the slot",
           "happens often at this stage", "usually go quiet", "usually goes quiet"]
@@ -43,7 +44,7 @@ PROOFS = [p.strip() for p in (ICP.get("proof") or []) if str(p).strip()] if ICP.
 KEYS = ("account_id", "play", "company", "best_contact_name", "best_contact_title", "contact_reason", "channel",
         "why_now", "subject", "para_1", "para_2", "para_3", "linkedin_note", "risk_flags", "email2_p1", "email2_p2",
         "best_contact_id", "best_contact_email", "deal_contact_names", "deal_contact_emails", "account_people",
-        "hubspot_notes", "chosen_id", "chosen_name")
+        "crm_notes", "people_source", "chosen_id", "chosen_name")
 NUM = re.compile(r"\$\s?\d[\d.,]*\s?[kmb]?\+?|\d+(?:\.\d+)?\s?%|\b\d[\d,]*\+")
 
 
@@ -194,26 +195,31 @@ def handler(context):
     rleaks = [w for w in LEAK_WHY if _has(_s(d["risk_flags"]).lower(), w)]
     if rleaks:
         issues.append("risk flag cites a scoring or enrichment field (ignore it, check the CRM): " + ", ".join(rleaks))
-    # The chosen contact must be one of this account's people in HubSpot (by name: HubSpot often has no emails), the
+    # The chosen contact must be one of this account's people in the CRM (by name: a CRM often has no emails), the
     # Clay person found by the email the writer chose must carry the same name, the person on the deal when the deal
-    # has people (unless the notes name someone else), and the person the notes name, if any.
+    # has people (unless the notes name someone else), and the person the notes name, if any. When the CRM was not
+    # read (people_source "clay": a CRM other than HubSpot or Salesforce, or no Salesforce id), the account agent picks
+    # from this account's contacts in Clay, so the id it returned must be the Clay id found for that email.
     people = []
     for line in _s(d["account_people"]).splitlines():
         pname, _, pmail = line.partition("|")
         if pname.strip():
             people.append((pname.strip().lower(), pmail.strip().lower()))
     email = _s(d["best_contact_email"]).lower()
-    notes = _s(d["hubspot_notes"])  # original case: first names match only as capitalized words
-    if not people:
+    notes = _s(d["crm_notes"])  # original case: first names match only as capitalized words
+    in_clay = _s(d["people_source"]).lower() == "clay" and not people
+    if not people and not in_clay:
         issues.append("no people found for this account")
     elif name:
-        if name.lower() not in [p[0] for p in people]:
+        if people and name.lower() not in [p[0] for p in people]:
             issues.append("contact is not one of this account's people")
         clay_id = _s(d["chosen_id"]).split(".")[0]
         if not clay_id.isdigit():
             issues.append("no Clay person has that email")
         elif _s(d["chosen_name"]).lower() != name.lower():
             issues.append("contact name does not match the Clay person with that email")
+        elif in_clay and _s(d["best_contact_id"]).split(".")[0] != clay_id:
+            issues.append("could not confirm the contact is one of this account's people (the writer's id is not the Clay id for that email)")
     deal_list = [x.strip().lower() for x in _s(d["deal_contact_names"]).split("|") if x.strip()]
     named = sorted({p for p in [q[0] for q in people] + deal_list if _named(p, notes)})
     if name and named and name.lower() not in named:

@@ -106,7 +106,9 @@ def crm_segments(icp, ids):
     cust = markers.get("customer")
     cust_leaf = None
     if cust and ("field:" + cust["field"]) in ids:
-        cust_leaf = leaf("companies", ids["field:" + cust["field"]], "NotEqual", cust["value"])
+        vals = cust["value"] if isinstance(cust["value"], list) else [cust["value"]]  # one value or a list
+        nots = [leaf("companies", ids["field:" + cust["field"]], "NotEqual", v) for v in vals]
+        cust_leaf = nots[0] if len(nots) == 1 else group("And", *nots)
     for key, name, desc in (("champion", "CRM Champion moved", "A past champion now works here, and the company is not a customer."),
                             ("engaged", "CRM Engaged", "Engaged with you but has no deal yet."),
                             ("referral", "CRM Referral", "An open deal that came from a referral.")):

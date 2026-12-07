@@ -23,7 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from build_workflow import clay, CliError, PLAY_LABELS  # noqa: E402
+from build_workflow import clay, CliError, PLAY_LABELS, select_head  # noqa: E402
 import build_segments as b  # noqa: E402
 import state  # noqa: E402
 
@@ -39,8 +39,12 @@ def line(ok, what):
         FAILS.append(what)
 
 
+ICP = {}
+
+
 def template_nodes(name):
-    spec = json.load(open(os.path.join(ROOT, "references", "templates", "workflows", name)))
+    """The planned node names, with the CRM head for icp.json's crm."""
+    spec = json.loads(select_head(open(os.path.join(ROOT, "references", "templates", "workflows", name)).read(), ICP))
     return [t["name"] for t in spec.get("triggers", []) if not t.get("optional")] + [n["name"] for n in spec["nodes"]]
 
 
@@ -90,6 +94,7 @@ def main():
     ap.add_argument("--accounts", help="phase 4: the accounts just written")
     a = ap.parse_args()
     icp = json.load(open(a.icp))
+    ICP.update(icp)
     ids = json.load(open(a.ids))
     st = state.load(a.ids)
     out_dir = os.path.join(os.path.dirname(os.path.abspath(a.ids)), "segments")

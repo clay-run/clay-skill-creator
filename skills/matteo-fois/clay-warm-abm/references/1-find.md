@@ -47,9 +47,12 @@ agency's ICP: never copy its values as the person's answers.** Ask:
    - dropdown: pick the values (or short words inside them) for each; (`revisit.reasons`, `lost_exclude_reasons`)
    - free text: agree short words that mark each kind, and read 5 examples back;
    - empty: ask how they record it; if nowhere, set `revisit.date_only: true` and say the window is wider.
-8. **Markers** in their HubSpot, from the lifecycle values in step 1: referral (default: deal Next step contains
-   "intro"), past champion (contact lifecycle value), engaged lead (company lifecycle value), customer. Skip any they
-   do not use. (`crm_markers`: `entity`, `field` (the ids.json key), `operator`, `value`)
+8. **Markers** in their CRM, from the values in step 1: referral (default: deal Next step contains "intro"), past
+   champion (contact lifecycle value), engaged lead (company lifecycle value), customer. HubSpot keeps these in
+   Lifecycle Stage. Salesforce has no lifecycle: the customer marker is usually Account Type (mapped as
+   `Lifecycle Stage`), and `value` may be a list such as `["Customer - Direct", "Customer - Channel"]`; ask which
+   field, if any, marks a past champion or an engaged lead. Skip any they do not use. (`crm_markers`: `entity`,
+   `field` (the ids.json key), `operator`, `value`)
 9. **Proof**: one verified sentence they are happy to quote word for word, or none. (`proof`)
 10. **Plays**: decided in step 5 from the coverage. (`plays`)
 11. **Pilot scope** (recommended for a first run, required for a huge CRM): 10 to 50 company domains.
@@ -78,7 +81,7 @@ python3 <skill>/scripts/audit.py --workspace <id> --ids abm/ids.json --icp abm/i
 Coverage is always measured on the **whole** CRM segment, never the pilot scope (a 10-company pilot would make every
 play look thin). Per CRM segment (and so per play): eligible accounts, % with a contact who has an email, % with a lost reason or
 deal description to write from (the notes proxy), and BUILD or SKIP with the reason. new_head and pre_hire need Clay
-signals. The real share with HubSpot notes is only known by reading them: offer a sample read on up to 20 accounts
+signals. The real share with CRM notes is only known by reading them (other CRMs have none): offer a sample read on up to 20 accounts
 (one approved test run of a play in Phase 4 does this for free; never read notes without a yes). Recommend the plays
 to build; put the agreed list in `plays`.
 

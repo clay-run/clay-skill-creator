@@ -1,6 +1,8 @@
-# List the people on the chosen deal and the account's people, for the writer and the copy check (free).
-# Inputs: contacts = people on the deal, people = people on the company (both HubSpot contact lookups,
-# $.result.results). contacts is empty when the company has no deal: that is normal.
+# The CRM context for the writer and the copy check, from HubSpot (free). Every CRM ends its part of the play in a
+# step with these same outputs, so the writer and the copy check never depend on the CRM.
+# Inputs: notes = the ordered notes text ("Put the notes in order", $.hubspot_notes); contacts = people on the
+# chosen deal and people = people on the company (both HubSpot contact lookups, $.result.results). contacts is
+# empty when the company has no deal: that is normal.
 
 
 def _get(context, key):
@@ -34,6 +36,8 @@ def handler(context):
         name = " ".join(x for x in (p.get("firstname"), p.get("lastname")) if x).strip()
         if name:
             people.append(f"{name}|{str(p.get('email') or '').strip().lower()}")
-    return {"deal_contacts": "\n".join(lines) or "No one is linked to this deal in HubSpot.",
+    notes = str(_get(context, "notes") or "").strip()
+    return {"crm_notes": notes or "No notes in HubSpot for this company.",
+            "deal_contacts": "\n".join(lines) or "No one is linked to this deal in HubSpot.",
             "deal_contact_names": "|".join(deal_names), "deal_contact_emails": "|".join(deal_emails),
-            "account_people": "\n".join(people)}
+            "account_people": "\n".join(people), "people_source": "crm"}

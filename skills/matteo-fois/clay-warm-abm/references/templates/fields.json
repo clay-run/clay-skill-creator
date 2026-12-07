@@ -31,7 +31,7 @@
     {"name": "Chosen For Play", "type": "text", "holds": "Play key, set on the one contact the play chose"}
   ],
   "crm_fields": {
-    "_about": "CRM fields the engine reads. Map each to the display name Audiences uses in this workspace (name:<key>) and its id (field:<key>). setup_fields.py matches them by the candidate names, case-insensitive, and asks when none match.",
+    "_about": "CRM fields the engine reads. Map each to the display name Audiences uses in this workspace (name:<key>) and its id (field:<key>). setup_fields.py matches them by the candidate names, case-insensitive, and asks when none match. 'Lifecycle Stage' is the company field that marks customers (Salesforce: Account Type); the contact one is optional.",
     "companies": {
       "Industry": ["Industry"],
       "Employee count": ["Employee count", "Number of Employees", "Employees"],
@@ -39,7 +39,7 @@
       "Country": ["Country", "Country/Region", "HQ country", "Location country"],
       "Description": ["Description"],
       "About Us": ["About Us", "About"],
-      "Lifecycle Stage": ["Lifecycle Stage"],
+      "Lifecycle Stage": ["Lifecycle Stage", "Account Type", "Type"],
       "Domain": ["Domain", "Company domain"],
       "Company name": ["Company name", "Name"],
       "Sync status": ["Sync status"]

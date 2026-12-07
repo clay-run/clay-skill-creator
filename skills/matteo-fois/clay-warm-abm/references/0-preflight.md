@@ -25,8 +25,14 @@ Goal: prove the workspace is ready, before anything is created. Read only, 0 cre
    ```
 
    It checks: the CLI version, workspace, credit balance, companies/people/deals in Audiences, the deal fields (stage, close date,
-   is closed, is won, amount, closed lost reason), people linked to companies, CRM is HubSpot, a HubSpot
-   connection, a HubSpot id on a lost-deal company (needed to read notes), and that the prefix is free.
+   is closed, is won, amount, closed lost reason), people linked to companies, which CRM the data came from and its
+   connection in Clay, a CRM id on a lost-deal company (needed to read notes), and that the prefix is free.
+
+   The last line, `CRM: <hubspot | salesforce | other>`, is the value for `"crm"` in `icp.json`. Tell the person
+   what it means: HubSpot, the emails use its notes; Salesforce, they use its logged calls, emails, meetings and
+   the opportunity's description and next step; other, they use the deal and contact records only (no notes). If
+   the detection is wrong (for example data from two CRMs), rerun with `--crm <value>` after they say which.
+   A Salesforce company with no Salesforce id in its sync status (check 7 INFO) still works, from its records alone.
 
 6. **Map the CRM fields** (read only):
 
@@ -43,11 +49,14 @@ Show the preflight table as it printed, then one line per FAIL with its fix. The
 - All PASS: "Everything is ready. Shall I start Phase 1 (find the warm accounts)? It only reads, then asks you a
   few questions about your ICP."
 - Any FAIL: "These need fixing in Clay first: <fixes>. Tell me when it is done and I'll check again." Do not
-  continue past a FAIL on checks 1, 3, 4, 5, 6 or 7. A prefix clash (8) is fixed by picking another prefix.
+  continue past a FAIL on checks 1, 3, 4, 5, 6 or 7. A prefix clash (8) is fixed by picking another prefix. A
+  missing HubSpot or Salesforce connection (6) can also be settled by building without notes: their yes, then
+  `--crm other`.
 
 ## Notes
 
-- HubSpot notes are not in Audiences activities. The plays read them live from HubSpot (object `0-46`) using the
-  HubSpot id in the record's `Sync status`. The first real read happens on the Phase 4 test account, with a yes.
+- CRM notes are not in Audiences activities. HubSpot: the plays read them live (object `0-46`) using the HubSpot id
+  in the record's `Sync status`. Salesforce: read-only SOQL lookups (tasks, events, opportunities, contact roles,
+  contacts) on the Account id in `Sync status`. The first real read happens on the Phase 4 test account, with a yes.
 - Never connect apps, import data or change limits for the person: the CLI cannot, and it is their call. Give the
   exact clicks from `troubleshooting.md`.

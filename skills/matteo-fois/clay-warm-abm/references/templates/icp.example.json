@@ -1,5 +1,7 @@
 {
  "_example": "EXAMPLE ONLY. This is one agency's ICP (a GTM engineering agency), kept so you can see a filled-in file and so the scoring tests have a fixed base. Never ship it as a user's answers: Phase 1 builds the user's own icp.json from their answers.",
+ "crm": "hubspot",
+ "_crm": "The CRM preflight detected: hubspot (notes from HubSpot), salesforce (calls, emails, meetings and opportunities from Salesforce) or other (any other CRM in Audiences: no notes, the emails come from the records).",
  "prefix": "ABM ·",
  "field_prefix": "ABM",
  "segments": [

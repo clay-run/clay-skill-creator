@@ -5,6 +5,8 @@ batch checks. No Clay calls. Three synthetic CRMs:
   A  custom stage ids     deal stages are numbers such as "1234567"; lost reasons are a dropdown
   B  no lost reasons      the Closed Lost Reason field is missing, or every value is empty
   C  no notes             HubSpot returns no notes; lost reasons are free text
+Plus the other CRMs: S (Salesforce, read with SOQL) and X (any other CRM: no CRM reads), and the per-CRM heads of
+the play and P1 templates (every head ends in the same context step, every node reference resolves in order).
 
 Usage: python3 scripts/test_offline.py    (must pass 100%)
 """
@@ -20,7 +22,7 @@ sys.path.insert(0, HERE)
 import audit  # noqa: E402
 import build_segments as b  # noqa: E402
 import check_batch  # noqa: E402
-from build_workflow import prune_optional  # noqa: E402
+from build_workflow import prune_optional, select_head  # noqa: E402
 from render import render, leftovers  # noqa: E402
 
 PASS, FAIL = [0], []
@@ -274,15 +276,17 @@ def deal_people():
     check("D3c champion moved prompt has no deal-contact rule", "DEAL CONTACTS" not in cm)
     nd = load_code("pick_deal.py", EXAMPLE, {"PLAY": "engaged"}).handler(Ctx({"deals": None}))
     check("D4 no deals: empty id and has_deal false (never id 0)", nd["deal_id"] == "" and nd["has_deal"] is False, nd)
-    pj0 = json.load(open(os.path.join(ROOT, "references", "templates", "workflows", "play.json")))
+    pj0 = json.loads(select_head(open(os.path.join(ROOT, "references", "templates", "workflows", "play.json")).read(), EXAMPLE))
     dp = [n for n in pj0["nodes"] if n["name"] == "Read the deal's people in HubSpot"][0]
     check("D4b the deal-people lookup only runs on the 'Has a deal?' rule", dp["incomingEdges"] == [{"sourceNode": "{{node:Has a deal?}}", "ruleId": "has_deal"}])
-    dc = load_code("deal_contacts.py", EXAMPLE).handler(Ctx({
+    dc = load_code("crm_context_hubspot.py", EXAMPLE).handler(Ctx({
+        "notes": "2026-01-02\nAmelia asked us to come back after June.",
         "contacts": [{"properties": {"firstname": "Mia", "lastname": "Castellano", "jobtitle": "Founder", "email": "Mia@Lanternwick.example", "hs_buying_role": "CHAMPION"}}],
         "people": [{"properties": {"firstname": "Mia", "lastname": "Castellano", "email": "mia@lanternwick.example"}},
                    {"properties": {"firstname": "Andre", "lastname": "Wilson"}}]}))
     check("D5 deal contacts listed with title, email and buying role", dc["deal_contacts"] == "Mia Castellano, Founder, mia@lanternwick.example, CHAMPION", dc)
     check("D6 account people from HubSpot as name|email", dc["account_people"].splitlines() == ["Mia Castellano|mia@lanternwick.example", "Andre Wilson|"])
+    check("D6a the HubSpot notes pass through as crm_notes, people from the CRM", dc["crm_notes"].startswith("2026-01-02") and dc["people_source"] == "crm")
     mk = [n for n in pj0["nodes"] if n["name"] == "Mark the chosen contact"][0]
     fc = [n for n in pj0["nodes"] if n["name"] == "Find the chosen person"][0]
     cc = [n for n in pj0["nodes"] if n["name"] == "Prepare and check the copy"][0]
@@ -290,13 +294,157 @@ def deal_people():
           mk["inputSchema"]["properties"]["contact_id"]["sourceNodeId"] == "{{node:Prepare and check the copy}}"
           and fc["incomingEdges"] == [{"sourceNode": "{{node:Has an email?}}", "ruleId": "has_email"}]
           and cc["inputSchema"]["properties"]["chosen_id"]["sourceNodeId"] == "{{node:Chosen person checked}}")
-    empty = load_code("deal_contacts.py", EXAMPLE).handler(Ctx({}))
-    check("D7 nobody on the deal: plain marker, empty lists", empty["deal_contact_names"] == "" and "No one is linked" in empty["deal_contacts"])
-    pj = json.load(open(os.path.join(ROOT, "references", "templates", "workflows", "play.json")))
-    w = [n for n in pj["nodes"] if n["name"] == "Write the outreach"][0]
-    check("D8 the writer gets deal_contacts as an explicit input", "deal_contacts" in w["inputSchema"]["properties"])
+    empty = load_code("crm_context_hubspot.py", EXAMPLE).handler(Ctx({}))
+    check("D7 nobody on the deal: plain marker, empty lists", empty["deal_contact_names"] == "" and "No one is linked" in empty["deal_contacts"]
+          and empty["crm_notes"] == "No notes in HubSpot for this company.")
+    w = [n for n in pj0["nodes"] if n["name"] == "Write the outreach"][0]
+    check("D8 the writer gets crm_notes and deal_contacts as explicit inputs", {"crm_notes", "deal_contacts"} <= set(w["inputSchema"]["properties"]))
     pr = render(open(os.path.join(ROOT, "references", "templates", "agents", "writer-stalled_deal.prompt.md")).read(), EXAMPLE, {})  # a deal play
     check("D9 writer order: notes-named person, then DEAL CONTACTS, then fallback", "If they name no one, write to a person in DEAL CONTACTS" in pr)
+
+
+SF_ACC = "001Ab00000XyZ12AAB"  # an 18-character Salesforce Account id (made up)
+SF_OPP_LOST, SF_OPP_OPEN = "006Ab00000Lost1AAA", "006Ab00000Open1AAA"
+
+
+def sf_inputs(play="lost_proposal", wrap=lambda recs: {"records": recs}):
+    return {"has_id": True, "play": play,
+            "tasks": wrap([{"Subject": "Call: closed lost debrief", "Description": "Amelia said ask again after June. Board wants profitability first.",
+                            "ActivityDate": "2025-12-08", "CreatedDate": "2025-12-08T10:00:00.000+0000"},
+                           {"Subject": "Email", "Description": "", "ActivityDate": "2025-12-01"},
+                           {"Subject": "Discovery", "Description": "<p>3 AEs &amp; 2 SDRs</p>", "ActivityDate": None, "CreatedDate": "2025-10-02T09:00:00.000+0000"}]),
+            "events": wrap([{"Subject": "Demo", "Description": "Liked the three-week setup.", "ActivityDate": "2025-11-04"}]),
+            "opps": wrap([{"Id": SF_OPP_LOST, "Name": "ABM program", "StageName": "Closed Lost", "CloseDate": "2025-12-08", "IsClosed": True, "IsWon": False,
+                           "NextStep": "Revisit after June", "Description": "Lost on timing."},
+                          {"Id": SF_OPP_OPEN, "Name": "Outbound pilot", "StageName": "Proposal", "CloseDate": "2026-09-30", "IsClosed": False, "IsWon": False}]),
+            "roles": wrap([{"OpportunityId": SF_OPP_LOST[:15], "Role": "Decision Maker", "IsPrimary": True,
+                            "Contact": {"attributes": {"type": "Contact"}, "Name": "Amelia Osborne", "Title": "CEO", "Email": "Amelia@Falconwell.example"}},
+                           {"OpportunityId": SF_OPP_OPEN, "Role": "Evaluator", "IsPrimary": False,
+                            "Contact": {"Name": "Ravi Patel", "Title": "VP Sales", "Email": "ravi@falconwell.example"}}]),
+            "people": wrap([{"Name": "Amelia Osborne", "Email": "amelia@falconwell.example"}, {"Name": "Ravi Patel", "Email": None}])}
+
+
+def crm_salesforce():
+    print("\n== CRM S: Salesforce (read with SOQL)")
+    fs = load_code("find_salesforce_id.py", EXAMPLE)
+    shapes = [{"SALESFORCE": {"00D5g000004ABCD": {SF_ACC: "SYNCED_IN"}}},
+              {"SALESFORCE": {"orgId": "00D5g000004ABCD", "recordId": SF_ACC}},
+              {"salesforce_sync": [{"id": SF_ACC, "status": "SYNCED_IN"}]}]
+    got = [fs.handler(Ctx({"sync_status": json.dumps(x)}))["salesforce_account_id"] for x in shapes]
+    check("S1 the Account id is found in any shape under the Salesforce key (org ids starting 00D are skipped)", got == [SF_ACC] * 3, got)
+    r = fs.handler(Ctx({"sync_status": {"SALESFORCE": {"00D5g000004ABCD": {"0015g00000ABCDE": "SYNCED_IN"}}}}))
+    check("S2 a 15-character id works too, as an object input", r["salesforce_account_id"] == "0015g00000ABCDE" and r["has_salesforce_id"] is True)
+    none = [fs.handler(Ctx({"sync_status": x})) for x in (None, "", "not json", json.dumps({"HUBSPOT": {"9": {"123": "SYNCED_IN"}}}),
+                                                          json.dumps({"SALESFORCE": {"x": "001' OR Name != '"}}))]
+    check("S3 no id (none, bad text, HubSpot only, an injected value): no id and every query empty",
+          all(n["has_salesforce_id"] is False and n["q_tasks"] == "" and n["q_people"] == "" for n in none), none)
+    q = fs.handler(Ctx({"sync_status": json.dumps(shapes[0])}))
+    check("S4 every query is read-only SOQL scoped to that one account",
+          all(q[k].startswith("SELECT ") and f"'{SF_ACC}'" in q[k] and " LIMIT " in q[k] for k in ("q_tasks", "q_events", "q_opps", "q_roles", "q_people"))
+          and not any(w in " ".join(q[k] for k in q if k.startswith("q_")).upper() for w in ("UPDATE", "DELETE", "INSERT", "UPSERT")))
+    check("S4b no long text field is filtered on (Salesforce rejects WHERE on Description)", all("WHERE Description" not in q[k] for k in q if k.startswith("q_")))
+    sc = load_code("crm_context_salesforce.py", EXAMPLE)
+    r = sc.handler(Ctx(sf_inputs()))
+    notes = r["crm_notes"].split("\n\n")
+    check("S5 notes: activities with text plus the lost opportunity, newest first, HTML cleaned, empty ones skipped",
+          [n.split("\n")[0] for n in notes] == ["2025-12-08", "2025-12-08", "2025-11-04", "2025-10-02"]
+          and "Opportunity: ABM program (Closed Lost, close date 2025-12-08)" in r["crm_notes"] and "Next step: Revisit after June" in r["crm_notes"]
+          and "3 AEs & 2 SDRs" in r["crm_notes"] and "Email\n" not in r["crm_notes"], r["crm_notes"])
+    check("S6 lost proposal: the people on the closed-lost opportunity only (15 vs 18 character ids match)",
+          r["deal_contacts"] == "Amelia Osborne, CEO, amelia@falconwell.example, Decision Maker (primary)" and r["deal_contact_names"] == "Amelia Osborne"
+          and r["deal_contact_emails"] == "amelia@falconwell.example", r)
+    check("S7 account people as name|email, from the CRM", r["account_people"].splitlines() == ["Amelia Osborne|amelia@falconwell.example", "Ravi Patel|"]
+          and r["people_source"] == "crm")
+    st = sc.handler(Ctx(sf_inputs("stalled_deal")))
+    check("S8 stalled deal: the open opportunity and its people", st["deal_contact_names"] == "Ravi Patel" and "Outbound pilot" not in st["crm_notes"])
+    en = sc.handler(Ctx(sf_inputs("engaged")))
+    check("S9 other plays never use the deal's people", en["deal_contact_names"] == "" and "No one is linked" in en["deal_contacts"])
+    for name, wrap in (("result-wrapped", lambda recs: {"result": {"records": recs}}), ("a plain list", lambda recs: recs),
+                       ("JSON text", lambda recs: json.dumps({"totalSize": len(recs), "done": True, "records": recs}))):
+        w = sc.handler(Ctx(sf_inputs(wrap=wrap)))
+        if w != r:
+            check("S10 the SOQL result is read whatever its wrapping", False, name)
+            break
+    else:
+        check("S10 the SOQL result is read whatever its wrapping (records, result.records, a list, JSON text)", True)
+    flat = sf_inputs(wrap=lambda recs: {"records": [{**{k: v for k, v in x.items() if k != "Contact"}, **{"Contact." + k: v for k, v in (x.get("Contact") or {}).items()}} for x in recs]})
+    check("S11 flat relationship keys (Contact.Name) work too", sc.handler(Ctx(flat))["deal_contact_names"] == "Amelia Osborne")
+    long = sf_inputs()
+    long["tasks"] = {"records": [{"Subject": "Email", "Description": "word " * 400, "ActivityDate": "2026-0%d-01" % (i % 9 + 1)} for i in range(12)]}
+    lr = sc.handler(Ctx(long))
+    check("S12 one long email is cut at 800 characters and the notes at 3000", len(lr["crm_notes"]) <= 3000
+          and all(len(e) <= 820 for e in lr["crm_notes"].split("\n\n")) and "Opportunity: ABM program" not in lr["crm_notes"][:100])
+    nid = sc.handler(Ctx({"has_id": False, "play": "lost_proposal"}))
+    check("S13 no Salesforce id: plain markers, the contact is checked in Clay", nid["people_source"] == "clay" and nid["account_people"] == ""
+          and nid["crm_notes"] == "No notes in Salesforce for this company." and nid["deal_contact_names"] == "")
+    cc = load_code("copy_check.py", dict(EXAMPLE, crm="salesforce"), {"PLAY": "lost_proposal"})
+    from check_copy import FALCONWELL
+    ok = cc.handler(Ctx(dict(FALCONWELL, crm_notes=r["crm_notes"], account_people=r["account_people"], deal_contact_names=r["deal_contact_names"],
+                             deal_contact_emails=r["deal_contact_emails"], people_source=r["people_source"])))
+    check("S14 the Falconwell drafts pass the copy check on the Salesforce context", ok["play_status"] == "Ready for sequence", ok["check_result"])
+    p = render(open(os.path.join(ROOT, "references", "templates", "agents", "writer-lost_proposal.prompt.md")).read(), dict(EXAMPLE, crm="salesforce"), {})
+    check("S15 the Salesforce writer prompt names Salesforce, never HubSpot", "sales notes from Salesforce" in p and "deal in Salesforce" in p and "HubSpot" not in p)
+    p1 = load_code("p1_alert.py", dict(EXAMPLE, crm="salesforce"))
+    check("S16 P1 first line: Salesforce is banned for Salesforce users, as HubSpot is", "salesforce" in p1.BANNED and "salesforce" not in load_code("p1_alert.py", EXAMPLE).BANNED)
+
+
+def crm_other():
+    print("\n== CRM X: any other CRM (no CRM reads)")
+    r = load_code("crm_context_other.py", EXAMPLE).handler(Ctx({"account_id": 7}))
+    check("X1 other CRM: plain markers, no CRM people, the contact is checked in Clay",
+          r["people_source"] == "clay" and r["account_people"] == "" and r["deal_contact_names"] == "" and r["crm_notes"].startswith("No notes were read"))
+    p = render(open(os.path.join(ROOT, "references", "templates", "agents", "writer-stalled_deal.prompt.md")).read(), dict(EXAMPLE, crm="other"), {})
+    check("X2 the writer prompt for another CRM names no vendor", "HubSpot" not in p and "Salesforce" not in p and "notes from the CRM" in p)
+    try:
+        render("{{icp:_crm_label}}", dict(EXAMPLE, crm="pipedrive"), {})
+        check("X3 an unknown crm value in icp.json stops with the allowed values", False)
+    except SystemExit as e:
+        check("X3 an unknown crm value in icp.json stops with the allowed values", "hubspot, salesforce, other" in str(e), e)
+    check("X4 icp.json made before the crm key means HubSpot", render("{{icp:_crm_label}}", {k: v for k, v in EXAMPLE.items() if k != "crm"}, {}) == "HubSpot")
+    fr = load_code("fit_rules.py", dict(EXAMPLE, crm_markers=dict(EXAMPLE["crm_markers"], customer={"entity": "companies", "field": "Lifecycle Stage",
+                                                                                                         "value": ["Customer - Direct", "Customer - Channel"]})))
+    check("X5 the customer marker takes a list (Salesforce account types)", fr.CUSTOMER_VALUES == {"customer - direct", "customer - channel"})
+    icp = dict(EXAMPLE, crm_markers=dict(EXAMPLE["crm_markers"], customer=dict(EXAMPLE["crm_markers"]["customer"], value=["Customer - Direct", "Customer - Channel"])))
+    champ = dict((n, f) for n, _, f in b.crm_segments(icp, base_ids()))["CRM Champion moved"]
+    check("X6 the champion segment excludes every customer value", json.dumps(champ).count('"NotEqual"') == 2)
+
+
+def heads():
+    print("\n== Per-CRM heads (play and P1 templates)")
+    common = None
+    for tmpl in ("play.json", "p1_alert.json"):
+        raw = open(os.path.join(ROOT, "references", "templates", "workflows", tmpl)).read()
+        heads_ = json.loads(raw)["heads"]
+        check(f"H1 {tmpl}: a head for hubspot, salesforce and other", sorted(heads_) == ["hubspot", "other", "salesforce"])
+        for crm in sorted(heads_):
+            spec = json.loads(select_head(raw, dict(EXAMPLE, crm=crm)))
+            names = [t["name"] for t in spec["triggers"]]
+            bad = []
+            for n in spec["nodes"]:
+                refs = set(__import__("re").findall(r"\{\{node:([^{}]+?)\}\}", json.dumps(n)))
+                bad += [f"{n['name']} -> {x}" for x in refs if x not in names]
+                names.append(n["name"])
+            check(f"H2 {tmpl} {crm}: every node reference points to a trigger or an earlier node", not bad, bad)
+            ctx = [n for n in spec["nodes"] if n["name"] == "Gather the CRM context"]
+            check(f"H3 {tmpl} {crm}: the head ends in one 'Gather the CRM context' step", len(ctx) == 1 and spec["nodes"].index(ctx[0]) == len(heads_[crm]) - 1)
+            out = load_code(ctx[0]["code_file"], dict(EXAMPLE, crm=crm), {"PLAY": "lost_proposal"}).handler(Ctx({}))
+            check(f"H4 {tmpl} {crm}: the code returns exactly the outputs the step declares", set(out) == set(ctx[0]["outputSchema"]), (set(out), set(ctx[0]["outputSchema"])))
+            common = common or set(ctx[0]["outputSchema"])
+            check(f"H5 {tmpl} {crm}: same outputs as every other CRM", set(ctx[0]["outputSchema"]) == common)
+            used = {v["sourcePath"][2:] for n in spec["nodes"] for v in (n.get("inputSchema") or {}).get("properties", {}).values()
+                    if isinstance(v, dict) and v.get("sourceNodeId") == "{{node:Gather the CRM context}}"}
+            check(f"H6 {tmpl} {crm}: everything read from the context is one of its outputs", used <= common and "crm_notes" in used, used)
+            text = json.dumps(spec)
+            other_apps = {"hubspot": ["{{app:salesforce}}"], "salesforce": ["{{app:hubspot}}", "HUBSPOT_PKG"], "other": ["{{app:hubspot}}", "{{app:salesforce}}"]}[crm]
+            check(f"H7 {tmpl} {crm}: no other CRM's connection is needed", not any(x in text for x in other_apps))
+        tail = json.dumps(json.loads(raw)["nodes"])
+        check(f"H8 {tmpl}: the shared part names no CRM step and no CRM", "HubSpot" not in tail and "Salesforce" not in tail and "hubspot_notes" not in tail)
+    sf = json.loads(select_head(open(os.path.join(ROOT, "references", "templates", "workflows", "play.json")).read(), dict(EXAMPLE, crm="salesforce")))
+    reads = [n for n in sf["nodes"] if n["nodeType"] == "tool" and "Salesforce" in n["name"]]
+    check("H9 Salesforce reads run only on the 'Has a Salesforce id?' branch, one SOQL lookup each",
+          reads[0]["incomingEdges"] == [{"sourceNode": "{{node:Has a Salesforce id?}}", "ruleId": "has_id"}]
+          and all(t["tools"][0]["actionKey"] == "salesforce-lookup-via-soql" and list(t["tools"][0]["inputMappingConfig"]) == ["soql_query"] for t in reads), len(reads))
+    check("H10 select_head leaves a template without heads untouched", select_head('{"nodes": []}', EXAMPLE) == '{"nodes": []}')
 
 
 def prompts():
@@ -318,6 +466,9 @@ def main():
     crm_a()
     prompts()
     deal_people()
+    crm_salesforce()
+    crm_other()
+    heads()
     run_order()
     leakage()
     crm_b()

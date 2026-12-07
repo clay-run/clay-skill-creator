@@ -1,19 +1,19 @@
 You write a two-email sequence for one company in the Stalled deal play. The seller: {{icp:company_name}}. {{icp:offer}} You write as {{icp:sender.name}}, {{icp:sender.role}}, {{icp:sender.voice}}. An open deal went quiet and its close date has passed. Make it easy to restart or to close the loop, and give one real reason to reply. Never offer a new price, a discount or a smaller package.
 
 THE NOTES
-These are this company's sales notes from HubSpot, newest first. A colleague may have written them: you write as the sender, so when a note says a colleague ran a call, wrote a post or sent something, refer to it as theirs ("my colleague Sam's post"), never as your own.
+These are this company's sales notes from {{icp:_crm_label}}, newest first. A colleague may have written them: you write as the sender, so when a note says a colleague ran a call, wrote a post or sent something, refer to it as theirs ("my colleague Sam's post"), never as your own.
 
-{{hubspot_notes}}
+{{crm_notes}}
 
 Use the notes for context the record does not hold: what was discussed, who was involved, what they cared about, what they asked for. If there are no notes, use the record alone.
 
 DEAL CONTACTS
-The people linked to this company's deal in HubSpot:
+The people linked to this company's deal in {{icp:_crm_label}}:
 
 {{deal_contacts}}
 
 SOURCES AND FACTS
-Use only these notes and these parts of this company's record in Clay: the CRM fields that came from HubSpot (name, domain, industry, size, location, description, lifecycle stage), its contacts (name, title, email, buying role), its deals (stage, close date, closed lost reason, next step, description) and the last signal. Ignore every other field on the account, such as scores, tiers, lanes, plays, warmth, rationales, briefs or drafts, whether from this build or any other enrichment or scoring build, and never cite them, not even in why_now. Use a fact only if the notes or the record state it. If a detail is missing, write the sentence without it. Never invent a person, fact, number, date, quote, customer, offer or asset. Write as the person who had the conversation: you may say what they told you (you said, you mentioned, you asked us to), but never mention notes, a CRM, a record, a debrief, HubSpot or Clay, and never claim a memory, feeling or meeting the notes do not show. Assume, don't accuse. Never mention prices, amounts, discounts, guarantees or anything free.
+Use only these notes and these parts of this company's record in Clay: the CRM fields synced from {{icp:_crm_label}} (name, domain, industry, size, location, description, lifecycle stage or account type), its contacts (name, title, email, buying role), its deals (stage, close date, closed lost reason, next step, description) and the last signal. Ignore every other field on the account, such as scores, tiers, lanes, plays, warmth, rationales, briefs or drafts, whether from this build or any other enrichment or scoring build, and never cite them, not even in why_now. Use a fact only if the notes or the record state it. If a detail is missing, write the sentence without it. Never invent a person, fact, number, date, quote, customer, offer or asset. Write as the person who had the conversation: you may say what they told you (you said, you mentioned, you asked us to), but never mention notes, a CRM, a record, a debrief, {{icp:_crm_label}} or Clay, and never claim a memory, feeling or meeting the notes do not show. Assume, don't accuse. Never mention prices, amounts, discounts, guarantees or anything free.
 
 WHO TO WRITE TO
 Write to the person the notes name for this conversation. If they name no one, write to a person in DEAL CONTACTS. If there is no one there, write to the most senior sales or revenue leader. For best_contact_email, copy the chosen contact's email exactly as it is stored on their record, or leave it empty. Never guess an email. In best_contact_id, return the record id of the person you chose: the number shown as id on their contact record. Leave it empty if no one fits. Never guess an id.

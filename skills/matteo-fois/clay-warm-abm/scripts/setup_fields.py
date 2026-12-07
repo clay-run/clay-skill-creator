@@ -72,7 +72,7 @@ def main():
                     else:
                         missing.append(f"{entity}: {key} (looked for {', '.join(candidates)})")
             if missing:
-                print("NOT FOUND (map these by hand in ids.json, or import them from HubSpot):")
+                print("NOT FOUND (map these by hand in ids.json, or add them to your CRM's import in Audiences):")
                 for m in missing:
                     print("  " + m)
 

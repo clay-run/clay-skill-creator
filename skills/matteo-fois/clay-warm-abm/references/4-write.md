@@ -1,7 +1,7 @@
 # Phase 4 · Write the emails
 
-Goal: two emails per P2 account, written from the rep's own HubSpot notes, checked, and saved as drafts on the
-account. Ramp, don't blast: 1 account, then 3, then 10, then the rest, each batch on a yes with an estimate and
+Goal: two emails per P2 account, written from the rep's own CRM notes (other CRMs: the deal and contact records),
+checked, and saved as drafts on the account. Ramp, don't blast: 1 account, then 3, then 10, then the rest, each batch on a yes with an estimate and
 checked before the next. Nothing sends.
 
 ## The email standard
@@ -10,8 +10,8 @@ checked before the next. Nothing sends.
 - Email 2 (day 3, reply in the same thread): two short paragraphs, **30 to 60 words**. It stands alone and never
   refers to email 1.
 - Every claim traces to a note or a CRM field. No invented people, facts, numbers, dates, quotes or offers.
-- Written as the person who had the conversation ("you mentioned"), never naming notes, a debrief, the CRM, HubSpot
-  or Clay. Only say "the date you set has passed" when it has.
+- Written as the person who had the conversation ("you mentioned"), never naming notes, a debrief, the CRM, its
+  name (HubSpot, Salesforce) or Clay. Only say "the date you set has passed" when it has.
 - No prices, discounts, guarantees, links, em or en dashes, exclamation marks, buzzwords, or "following up" lines.
 - The one proof sentence (if the person gave one) only word for word, and only where the play allows it.
 - The copy check enforces the rules it can (counts, banned phrases, dashes, links, greeting, numbers, proof wording,
@@ -40,7 +40,7 @@ commitment, fit this quarter?" (61 and 42 words.)
    `records get` to show names. Prefer one with a closed lost note (for lost_proposal).
 2. **Ask with the estimate**: `clay workflows estimate-credits <play wf>`, quoted as "about X, up to 2.5 x X" per
    account (about 0.2, up to 0.5: the writer agent's cost varies with the notes and deal it reads). "Write
-   the emails for <company>? About <x> credits. It reads their HubSpot notes, writes both emails and saves them on
+   the emails for <company>? About <x> credits. It reads their CRM notes, writes both emails and saves them on
    the account as a draft. Nothing is sent."
 3. On yes: `clay workflows runs test <play wf> --audience-segment <P2 seg> --record-ids <ids>`. Approval required:
    follow `safety.md`. Poll `clay workflows runs list <wf> --limit 5` and `clay workflows runs get <runId>` until
@@ -70,9 +70,12 @@ commitment, fit this quarter?" (61 and 42 words.)
    estimate), say it out loud, then `runs test --record-ids` with the ids (up to 10,000 per call; batch beyond).
    Run check_batch on a sample of 20 from the result. Stop if spend runs over the estimate.
 
-The HubSpot notes lookup is first exercised on the first account's run here: confirm in `runs steps` that "Read the
-notes in HubSpot" returned the notes and "Put the notes in order" shows them. If it returned nothing for an account
-that has notes in HubSpot, stop and see `troubleshooting.md`.
+The CRM reads are first exercised on the first account's run here: confirm in `runs steps` that "Gather the CRM
+context" shows its notes and people. HubSpot: "Read the notes in HubSpot" returned the notes. Salesforce: "Find the
+Salesforce record" found an Account id and the five "Read ... in Salesforce" steps ran; no id means the reads were
+skipped and the email comes from the record alone. If a read returned nothing for an account that has notes in the
+CRM, stop and see `troubleshooting.md`. For any other CRM there is nothing to check here: the context says no notes
+were read.
 
 ## Getting ready to send (the person does this in Clay)
 

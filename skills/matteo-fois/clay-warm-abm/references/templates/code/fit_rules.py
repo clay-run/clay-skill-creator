@@ -17,7 +17,8 @@ B2C_INDUSTRIES = {i.upper() for i in EX.get("b2c_industries", [])}
 B2C_WORDS = [w.lower() for w in EX.get("b2c_words", [])]
 PRE_REVENUE_WORDS = [w.lower() for w in EX.get("pre_revenue_words", [])]
 EXCLUDED_DOMAINS = {d.lower() for d in EX.get("other_excluded_domains", [])}
-CUSTOMER_VALUE = str(((ICP.get("crm_markers") or {}).get("customer") or {}).get("value") or "customer").lower()
+_CUST = ((ICP.get("crm_markers") or {}).get("customer") or {}).get("value") or "customer"
+CUSTOMER_VALUES = {str(v).strip().lower() for v in (_CUST if isinstance(_CUST, list) else [_CUST]) if str(v).strip()}  # one value or a list (Salesforce: "Customer - Direct", "Customer - Channel")
 
 
 def _get(context, key):
@@ -124,5 +125,5 @@ def handler(context):
         "hq_region": region, "revenue_band": revenue_band, "employee_band": employee_band, "segment": segment,
         "competitor": bool(competitor), "consumer_business": consumer, "pre_revenue_or_solo": pre_revenue,
         "fit_evidence": evidence, "needs_research": needs_research,
-        "customer": str(_get(context, "lifecycle") or "").strip().lower() == CUSTOMER_VALUE,
+        "customer": str(_get(context, "lifecycle") or "").strip().lower() in CUSTOMER_VALUES,
     }

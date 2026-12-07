@@ -9,7 +9,7 @@ Usage:
 --discover     what the CRM really holds: deals won/lost/open, lost in 12 months, stalled, close-date coverage,
                lost-reason shape (dropdown, free text or empty) and its values, pipelines, lifecycle values,
                people-to-company link rate, size warnings. Filters never use stage names: only is_closed,
-               is_won and close_date, which mean the same in every HubSpot.
+               is_won and close_date, which mean the same whatever the CRM.
 --won-profile  closed-won companies by industry, size band, country and revenue band: offered as default ICP answers.
 --coverage     for each CRM-history segment (and so each play): eligible accounts, % with a contact who has an
                email, % with written grounding (a lost reason or deal description), and a build / skip
@@ -253,8 +253,8 @@ def main():
             sig = clay("signals", "list").get("data") or []
             print(f"\nnew_head and pre_hire need Clay signals: {len(sig)} signal(s) exist in this workspace. "
                   "Build those plays only if the person wants signals (billed per record checked).")
-            print("Notes: the share of accounts with HubSpot notes is only known by reading them (HubSpot lookup). "
-                  "Offer a sample read of up to 20 accounts on a yes; until then 'Grounded' is the proxy.")
+            print("Notes: the share of accounts with CRM notes is only known by reading them (HubSpot or Salesforce lookup; "
+                  "other CRMs: no notes are read). Offer a sample read of up to 20 accounts on a yes; until then 'Grounded' is the proxy.")
     except CliError as e:
         print("STOPPED: " + str(e))
         sys.exit(1)

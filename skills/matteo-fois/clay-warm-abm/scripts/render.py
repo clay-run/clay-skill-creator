@@ -4,7 +4,7 @@
 Usage:
   python3 scripts/render.py <template> --icp icp.json [--ids ids.json] [--set KEY=VALUE ...] [--out file]
 
-Placeholder kinds (everything else in double braces, such as {{account_id}}, {{hubspot_notes}} or
+Placeholder kinds (everything else in double braces, such as {{account_id}}, {{crm_notes}} or
 {{lead:...}}, is a Clay or Sequencer runtime variable and is left alone):
   __ICP_JSON__         the whole icp.json, embedded in code templates
   __PLAY__             set with --set PLAY=lost_proposal
@@ -13,7 +13,7 @@ Placeholder kinds (everything else in double braces, such as {{account_id}}, {{h
   {{field:Name}}       an Audiences field id (audf_... or a default id such as domain), from ids.json
   {{seg:Name}}         a saved segment id (audseg_...), from ids.json
   {{name:Industry}}    the display name of a CRM field as Audiences shows it (trigger paths use display names)
-  {{wf:Name}} {{node:Name}} {{app:hubspot}} {{app:slack}} {{signal:Name}} {{sequence:Name}}   from ids.json
+  {{wf:Name}} {{node:Name}} {{app:hubspot}} {{app:salesforce}} {{app:slack}} {{signal:Name}} {{sequence:Name}}   from ids.json
 ids.json maps the whole token body to the id, for example {"field:Priority": "audf_123", "seg:P2 Lost proposal": "audseg_9"}.
 """
 import argparse
@@ -49,9 +49,21 @@ def _banned():
     return []
 
 
+CRMS = {"hubspot": "HubSpot", "salesforce": "Salesforce", "other": "the CRM"}
+
+
+def crm_of(icp):
+    """The CRM this run reads: hubspot (default, for icp.json files made before the crm key), salesforce or other."""
+    crm = str(icp.get("crm") or "hubspot").strip().lower()
+    if crm not in CRMS:
+        raise SystemExit(f'icp.json "crm" is "{crm}". Use one of: ' + ", ".join(CRMS) + " (other = any CRM synced into Audiences, written from its records, no notes).")
+    return crm
+
+
 def derive(icp):
     """Plain-language lines built from icp.json, for prompts: {{icp:_segment_lines}} and friends."""
     d = dict(icp)
+    d["_crm_label"] = CRMS[crm_of(icp)]
     segs = icp.get("segments") or []
     regs = icp.get("regions") or []
     d["_segment_keys"] = ", ".join(s["key"] for s in segs) + (", or other" if segs else "other")

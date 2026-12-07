@@ -7,7 +7,8 @@ Usage:
 
 What it does, in order:
   1. Checks `clay workspaces current` equals --workspace. Stops if not.
-  2. Renders the template (render.py): {{icp:...}}, {{field:...}}, {{seg:...}}, {{name:...}}, {{app:...}}.
+  2. Keeps the CRM head for icp.json's "crm" (hubspot, salesforce or other) when the template has "heads", then
+     renders it (render.py): {{icp:...}}, {{field:...}}, {{seg:...}}, {{name:...}}, {{app:...}}.
   3. Finds the workflow by its exact name. Creates it only if missing (so a re-run never duplicates it).
   4. Creates each trigger that is not there yet (matched by segment id), and each node that is not there yet
      (matched by name). Nodes that exist are updated in place. {{node:Name}} resolves to the node's real id.
@@ -30,7 +31,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from render import render, leftovers  # noqa: E402
+from render import render, leftovers, crm_of  # noqa: E402
 import state  # noqa: E402
 
 CLAY = os.environ.get("CLAY_BIN") or "clay"
@@ -42,6 +43,39 @@ PLAY_LABELS = {"lost_proposal": "Lost proposal", "stalled_deal": "Stalled deal",
 
 class CliError(Exception):
     pass
+
+
+def select_head(raw, icp):
+    """A template with "heads" (one per CRM) keeps only the head for icp.json's crm, in front of the shared nodes."""
+    tmpl = json.loads(raw)
+    heads = tmpl.pop("heads", None)
+    if heads is None:
+        return raw
+    crm = crm_of(icp)
+    if crm not in heads:
+        raise SystemExit(f"This template has no part for the CRM '{crm}'.")
+    tmpl["nodes"] = heads[crm] + tmpl["nodes"]
+    return json.dumps(tmpl, ensure_ascii=False)
+
+
+def salesforce_connections(pkg):
+    """The Salesforce connections Clay offers on its Salesforce actions, as (id, name). The action catalog is where
+    they show; `clay app-accounts list` needs a type filter whose Salesforce value is not documented."""
+    found = []
+
+    def scan(o):
+        if isinstance(o, dict):
+            if (o.get("packageId") or o.get("package_id")) == pkg:
+                for acc in o.get("availableAppAccounts") or []:
+                    if isinstance(acc, dict) and acc.get("id") and acc["id"] not in [f[0] for f in found]:
+                        found.append((acc["id"], acc.get("name") or ""))
+            for v in o.values():
+                scan(v)
+        elif isinstance(o, list):
+            for v in o:
+                scan(v)
+    scan(clay("workflows", "actions", "list"))
+    return found
 
 
 def clay(*args, payload=None):
@@ -215,20 +249,31 @@ def main():
             sys.exit(4)
 
     # 2. Render.
-    raw = open(a.template).read()
+    raw = select_head(open(a.template).read(), icp)
     values.setdefault("AUDIENCES_PKG", "b1ab3d5d-b0db-4b30-9251-3f32d8b103c1")
     values.setdefault("HUBSPOT_PKG", "a2584689-b965-4a25-847d-17b7abcddca3")
+    values.setdefault("SALESFORCE_PKG", "d0c0a70d-7c1e-40de-b214-9d8d82672770")
     values.setdefault("SLACK_PKG", "ad402586-6ea0-418c-8f42-3eae964728e9")
     if "PLAY" in values and "PLAY_LABEL" not in values:
         values["PLAY_LABEL"] = PLAY_LABELS.get(values["PLAY"], values["PLAY"])
-    for app in ("hubspot", "slack"):
+    for app in ("hubspot", "salesforce", "slack"):
         if "{{app:" + app + "}}" in raw and "app:" + app not in values and not DRY:
-            accts = clay("app-accounts", "list", "--filter", "type=" + app).get("data") or []
+            if app == "salesforce":
+                accts = [{"id": i, "name": n} for i, n in salesforce_connections(values["SALESFORCE_PKG"])]
+                where = "the list above (from `clay workflows actions list`, the Salesforce actions' availableAppAccounts)"
+            else:
+                accts = clay("app-accounts", "list", "--filter", "type=" + app).get("data") or []
+                where = f"`clay app-accounts list --filter type={app}`"
             if len(accts) == 1:
                 values["app:" + app] = accts[0]["id"]
                 print(f"Using the only {app} connection: {accts[0].get('name')} ({accts[0]['id']})")
+            elif not accts:
+                print(f"No {app} connection found. Connect it in Clay (Settings, Connections); the CLI cannot create "
+                      f"connections. If it is connected, add \"app:{app}\": \"<id>\" to ids.json.")
+                sys.exit(1)
             else:
-                print(f"{len(accts)} {app} connections found. Pick one from `clay app-accounts list --filter type={app}` "
+                print("\n".join(f"  {x['id']}  {x.get('name') or ''}" for x in accts))
+                print(f"{len(accts)} {app} connections found. Pick one from {where} "
                       f"and add \"app:{app}\": \"<id>\" to ids.json.")
                 sys.exit(1)
     spec = json.loads(render(raw, icp, values, json_mode=True))

@@ -1,5 +1,5 @@
 {
- "_about": "One play workflow (render with --set PLAY=<play key>). Fires when an account enters its P2 segment. Reads the company's HubSpot notes, its deal and the deal's people (skipped when there is no deal), and the account's people (all free), the writer agent drafts both emails, the copy check decides Ready or Needs review, the write saves the drafts on the account and tags the one chosen contact (found in Clay by the email the writer chose, and checked against the account's people). Nothing is sent. Draft only.",
+ "_about": "One play workflow (render with --set PLAY=<play key>). Fires when an account enters its P2 segment. The CRM head (heads.<icp crm>: hubspot, salesforce or other) reads the CRM, all free and read-only, and ends in 'Gather the CRM context', which gives the rest the same outputs whatever the CRM: the notes, the deal's people and the account's people. HubSpot: notes, the deal and its people, the account's people. Salesforce: logged calls, emails and meetings, the opportunity and its contact roles, the account's contacts (skipped when the company has no Salesforce id). Other CRMs: nothing is read; the writer works from the company's record in Audiences. Then the writer agent drafts both emails, the copy check decides Ready or Needs review, the write saves the drafts on the account and tags the one chosen contact (found in Clay by the email the writer chose, and checked). Nothing is sent. Draft only.",
  "name": "{{icp:prefix}} P2 · {{set:PLAY_LABEL}}",
  "triggers": [
   {
@@ -11,435 +11,869 @@
    }
   }
  ],
- "nodes": [
-  {
-   "nodeType": "code",
-   "name": "Find the HubSpot record",
-   "code_file": "find_hubspot_id.py",
-   "description": "Reads the company's HubSpot id from its sync status. Free.",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:P2 segment}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "sync_status": {
-      "sourceNodeId": "{{node:P2 segment}}",
-      "sourcePath": "$.fields['{{name:Sync status}}']"
-     }
-    }
-   },
-   "outputSchema": {
-    "hubspot_company_id": {
-     "type": "string",
-     "description": "The company's HubSpot record id"
-    },
-    "has_hubspot_id": {
-     "type": "boolean",
-     "description": "True when an id was found"
-    }
-   }
-  },
-  {
-   "nodeType": "tool",
-   "name": "Read the notes in HubSpot",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Find the HubSpot record}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "hubspot_company_id": {
-      "sourceNodeId": "{{node:Find the HubSpot record}}",
-      "sourcePath": "$.hubspot_company_id"
-     }
-    }
-   },
-   "tools": [
-    {
-     "toolType": "clay_action",
-     "actionKey": "hubspot-lookup-object",
-     "actionPackageId": "{{set:HUBSPOT_PKG}}",
-     "appAccountId": "{{app:hubspot}}",
-     "inputMappingConfig": {
-      "objectTypeId": {
-       "type": "static",
-       "value": "0-46"
-      },
-      "fields|fieldsToFilterBy": {
-       "type": "static",
-       "value": [
-        "associations.company"
-       ]
-      },
-      "fields|associations.company": {
-       "type": "reference",
-       "expression": "{{hubspot_company_id}}"
-      },
-      "limit": {
-       "type": "static",
-       "value": 20
-      },
-      "removeBlankValues": {
-       "type": "static",
-       "value": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "nodeType": "code",
-   "name": "Put the notes in order",
-   "code_file": "order_notes.py",
-   "description": "Turns the HubSpot notes into plain text, newest first. Free.",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Read the notes in HubSpot}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "notes": {
-      "type": "array",
-      "sourceNodeId": "{{node:Read the notes in HubSpot}}",
-      "sourcePath": "$.result.results"
-     }
-    }
-   },
-   "outputSchema": {
-    "hubspot_notes": {
-     "type": "string",
-     "description": "The company's HubSpot notes, newest first"
-    },
-    "note_count": {
-     "type": "number",
-     "description": "How many notes were found"
-    }
-   }
-  },
-  {
-   "nodeType": "tool",
-   "name": "Read the deals in HubSpot",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Put the notes in order}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "hubspot_company_id": {
-      "sourceNodeId": "{{node:Find the HubSpot record}}",
-      "sourcePath": "$.hubspot_company_id"
-     }
-    }
-   },
-   "tools": [
-    {
-     "toolType": "clay_action",
-     "actionKey": "hubspot-lookup-object",
-     "actionPackageId": "{{set:HUBSPOT_PKG}}",
-     "appAccountId": "{{app:hubspot}}",
-     "inputMappingConfig": {
-      "objectTypeId": {
-       "type": "static",
-       "value": "0-3"
-      },
-      "fields|fieldsToFilterBy": {
-       "type": "static",
-       "value": [
-        "associations.company"
-       ]
-      },
-      "fields|associations.company": {
-       "type": "reference",
-       "expression": "{{hubspot_company_id}}"
-      },
-      "limit": {
-       "type": "static",
-       "value": 10
-      },
-      "removeBlankValues": {
-       "type": "static",
-       "value": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "nodeType": "code",
-   "name": "Pick the deal",
-   "code_file": "pick_deal.py",
-   "description": "Picks the deal this play is about. Free.",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Read the deals in HubSpot}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "deals": {
-      "type": "array",
-      "sourceNodeId": "{{node:Read the deals in HubSpot}}",
-      "sourcePath": "$.result.results"
-     }
-    }
-   },
-   "outputSchema": {
-    "deal_id": {
-     "type": "string",
-     "description": "HubSpot deal id, empty when none"
-    },
-    "deal_name": {
-     "type": "string",
-     "description": "Deal name"
-    },
-    "deal_close_date": {
-     "type": "string",
-     "description": "Close date"
-    },
-    "deal_count": {
-     "type": "number",
-     "description": "Deals found"
-    },
-    "has_deal": {
-     "type": "boolean",
-     "description": "True when the company has a deal"
-    }
-   }
-  },
-  {
-   "nodeType": "conditional",
-   "name": "Has a deal?",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Pick the deal}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "has_deal": {
-      "type": "boolean",
-      "sourceNodeId": "{{node:Pick the deal}}",
-      "sourcePath": "$.has_deal"
-     }
-    }
-   },
-   "conditionalMode": "rules",
-   "rulesConditionalConfig": {
-    "rules": [
+ "heads": {
+  "hubspot": [
+   {
+    "nodeType": "code",
+    "name": "Find the HubSpot record",
+    "code_file": "find_hubspot_id.py",
+    "description": "Reads the company's HubSpot id from its sync status. Free.",
+    "incomingEdges": [
      {
-      "id": "has_deal",
-      "name": "Has a deal",
-      "condition": {
-       "type": "GroupOp",
-       "combinationMode": "And",
-       "items": [
-        {
-         "type": "BinOp",
-         "dataPath": [
-          "has_deal"
-         ],
-         "operator": "True"
-        }
-       ]
+      "sourceNode": "{{node:P2 segment}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "sync_status": {
+       "sourceNodeId": "{{node:P2 segment}}",
+       "sourcePath": "$.fields['{{name:Sync status}}']"
+      }
+     }
+    },
+    "outputSchema": {
+     "hubspot_company_id": {
+      "type": "string",
+      "description": "The company's HubSpot record id"
+     },
+     "has_hubspot_id": {
+      "type": "boolean",
+      "description": "True when an id was found"
+     }
+    }
+   },
+   {
+    "nodeType": "tool",
+    "name": "Read the notes in HubSpot",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Find the HubSpot record}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "hubspot_company_id": {
+       "sourceNodeId": "{{node:Find the HubSpot record}}",
+       "sourcePath": "$.hubspot_company_id"
+      }
+     }
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "hubspot-lookup-object",
+      "actionPackageId": "{{set:HUBSPOT_PKG}}",
+      "appAccountId": "{{app:hubspot}}",
+      "inputMappingConfig": {
+       "objectTypeId": {
+        "type": "static",
+        "value": "0-46"
+       },
+       "fields|fieldsToFilterBy": {
+        "type": "static",
+        "value": [
+         "associations.company"
+        ]
+       },
+       "fields|associations.company": {
+        "type": "reference",
+        "expression": "{{hubspot_company_id}}"
+       },
+       "limit": {
+        "type": "static",
+        "value": 20
+       },
+       "removeBlankValues": {
+        "type": "static",
+        "value": true
+       }
       }
      }
     ]
-   }
-  },
-  {
-   "nodeType": "tool",
-   "name": "Read the deal's people in HubSpot",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Has a deal?}}",
-     "ruleId": "has_deal"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "deal_id": {
-      "sourceNodeId": "{{node:Pick the deal}}",
-      "sourcePath": "$.deal_id"
-     }
-    }
    },
-   "tools": [
-    {
-     "toolType": "clay_action",
-     "actionKey": "hubspot-lookup-object",
-     "actionPackageId": "{{set:HUBSPOT_PKG}}",
-     "appAccountId": "{{app:hubspot}}",
-     "inputMappingConfig": {
-      "objectTypeId": {
-       "type": "static",
-       "value": "0-1"
-      },
-      "fields|fieldsToFilterBy": {
-       "type": "static",
-       "value": [
-        "associations.deal"
-       ]
-      },
-      "fields|associations.deal": {
-       "type": "reference",
-       "expression": "{{deal_id}}"
-      },
-      "limit": {
-       "type": "static",
-       "value": 10
-      },
-      "removeBlankValues": {
-       "type": "static",
-       "value": true
+   {
+    "nodeType": "code",
+    "name": "Put the notes in order",
+    "code_file": "order_notes.py",
+    "description": "Turns the HubSpot notes into plain text, newest first. Free.",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the notes in HubSpot}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "notes": {
+       "type": "array",
+       "sourceNodeId": "{{node:Read the notes in HubSpot}}",
+       "sourcePath": "$.result.results"
       }
      }
-    }
-   ]
-  },
-  {
-   "nodeType": "merge",
-   "name": "Deal checked",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Read the deal's people in HubSpot}}"
     },
-    {
-     "sourceNode": "{{node:Has a deal?}}",
-     "isDefaultRoute": true
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "deal_count": {
-      "type": "number"
+    "outputSchema": {
+     "hubspot_notes": {
+      "type": "string",
+      "description": "The company's HubSpot notes, newest first"
+     },
+     "note_count": {
+      "type": "number",
+      "description": "How many notes were found"
      }
     }
    },
-   "mergeInputMappingConfig": {
-    "deal_count": {
-     "type": "coalesce",
-     "candidates": [
+   {
+    "nodeType": "tool",
+    "name": "Read the deals in HubSpot",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Put the notes in order}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "hubspot_company_id": {
+       "sourceNodeId": "{{node:Find the HubSpot record}}",
+       "sourcePath": "$.hubspot_company_id"
+      }
+     }
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "hubspot-lookup-object",
+      "actionPackageId": "{{set:HUBSPOT_PKG}}",
+      "appAccountId": "{{app:hubspot}}",
+      "inputMappingConfig": {
+       "objectTypeId": {
+        "type": "static",
+        "value": "0-3"
+       },
+       "fields|fieldsToFilterBy": {
+        "type": "static",
+        "value": [
+         "associations.company"
+        ]
+       },
+       "fields|associations.company": {
+        "type": "reference",
+        "expression": "{{hubspot_company_id}}"
+       },
+       "limit": {
+        "type": "static",
+        "value": 10
+       },
+       "removeBlankValues": {
+        "type": "static",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "code",
+    "name": "Pick the deal",
+    "code_file": "pick_deal.py",
+    "description": "Picks the deal this play is about. Free.",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the deals in HubSpot}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "deals": {
+       "type": "array",
+       "sourceNodeId": "{{node:Read the deals in HubSpot}}",
+       "sourcePath": "$.result.results"
+      }
+     }
+    },
+    "outputSchema": {
+     "deal_id": {
+      "type": "string",
+      "description": "HubSpot deal id, empty when none"
+     },
+     "deal_name": {
+      "type": "string",
+      "description": "Deal name"
+     },
+     "deal_close_date": {
+      "type": "string",
+      "description": "Close date"
+     },
+     "deal_count": {
+      "type": "number",
+      "description": "Deals found"
+     },
+     "has_deal": {
+      "type": "boolean",
+      "description": "True when the company has a deal"
+     }
+    }
+   },
+   {
+    "nodeType": "conditional",
+    "name": "Has a deal?",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Pick the deal}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "has_deal": {
+       "type": "boolean",
+       "sourceNodeId": "{{node:Pick the deal}}",
+       "sourcePath": "$.has_deal"
+      }
+     }
+    },
+    "conditionalMode": "rules",
+    "rulesConditionalConfig": {
+     "rules": [
       {
-       "type": "reference",
-       "expression": "{{deal_count_m}}",
-       "sourceBindings": {
-        "deal_count_m": {
-         "sourceNodeId": "{{node:Pick the deal}}",
-         "sourcePath": "$.deal_count"
-        }
+       "id": "has_deal",
+       "name": "Has a deal",
+       "condition": {
+        "type": "GroupOp",
+        "combinationMode": "And",
+        "items": [
+         {
+          "type": "BinOp",
+          "dataPath": [
+           "has_deal"
+          ],
+          "operator": "True"
+         }
+        ]
        }
       }
      ]
     }
-   }
-  },
-  {
-   "nodeType": "tool",
-   "name": "Read the account's people in HubSpot",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Deal checked}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "hubspot_company_id": {
-      "sourceNodeId": "{{node:Find the HubSpot record}}",
-      "sourcePath": "$.hubspot_company_id"
-     }
-    }
    },
-   "tools": [
-    {
-     "toolType": "clay_action",
-     "actionKey": "hubspot-lookup-object",
-     "actionPackageId": "{{set:HUBSPOT_PKG}}",
-     "appAccountId": "{{app:hubspot}}",
-     "inputMappingConfig": {
-      "objectTypeId": {
-       "type": "static",
-       "value": "0-1"
-      },
-      "fields|fieldsToFilterBy": {
-       "type": "static",
-       "value": [
-        "associations.company"
-       ]
-      },
-      "fields|associations.company": {
-       "type": "reference",
-       "expression": "{{hubspot_company_id}}"
-      },
-      "limit": {
-       "type": "static",
-       "value": 100
-      },
-      "removeBlankValues": {
-       "type": "static",
-       "value": true
+   {
+    "nodeType": "tool",
+    "name": "Read the deal's people in HubSpot",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Has a deal?}}",
+      "ruleId": "has_deal"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "deal_id": {
+       "sourceNodeId": "{{node:Pick the deal}}",
+       "sourcePath": "$.deal_id"
       }
      }
-    }
-   ]
-  },
-  {
-   "nodeType": "code",
-   "name": "List the deal contacts",
-   "code_file": "deal_contacts.py",
-   "description": "The people on the deal (for the writer) and the account's people (for the contact check). Free.",
-   "incomingEdges": [
-    {
-     "sourceNode": "{{node:Read the account's people in HubSpot}}"
-    }
-   ],
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "contacts": {
-      "type": "array",
-      "sourceNodeId": "{{node:Read the deal's people in HubSpot}}",
-      "sourcePath": "$.result.results"
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "hubspot-lookup-object",
+      "actionPackageId": "{{set:HUBSPOT_PKG}}",
+      "appAccountId": "{{app:hubspot}}",
+      "inputMappingConfig": {
+       "objectTypeId": {
+        "type": "static",
+        "value": "0-1"
+       },
+       "fields|fieldsToFilterBy": {
+        "type": "static",
+        "value": [
+         "associations.deal"
+        ]
+       },
+       "fields|associations.deal": {
+        "type": "reference",
+        "expression": "{{deal_id}}"
+       },
+       "limit": {
+        "type": "static",
+        "value": 10
+       },
+       "removeBlankValues": {
+        "type": "static",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "merge",
+    "name": "Deal checked",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the deal's people in HubSpot}}"
      },
-     "people": {
-      "type": "array",
-      "sourceNodeId": "{{node:Read the account's people in HubSpot}}",
-      "sourcePath": "$.result.results"
+     {
+      "sourceNode": "{{node:Has a deal?}}",
+      "isDefaultRoute": true
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "deal_count": {
+       "type": "number"
+      }
+     }
+    },
+    "mergeInputMappingConfig": {
+     "deal_count": {
+      "type": "coalesce",
+      "candidates": [
+       {
+        "type": "reference",
+        "expression": "{{deal_count_m}}",
+        "sourceBindings": {
+         "deal_count_m": {
+          "sourceNodeId": "{{node:Pick the deal}}",
+          "sourcePath": "$.deal_count"
+         }
+        }
+       }
+      ]
      }
     }
    },
-   "outputSchema": {
-    "deal_contacts": {
-     "type": "string",
-     "description": "People on the deal, one per line"
+   {
+    "nodeType": "tool",
+    "name": "Read the account's people in HubSpot",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Deal checked}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "hubspot_company_id": {
+       "sourceNodeId": "{{node:Find the HubSpot record}}",
+       "sourcePath": "$.hubspot_company_id"
+      }
+     }
     },
-    "deal_contact_names": {
-     "type": "string",
-     "description": "Names, | separated"
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "hubspot-lookup-object",
+      "actionPackageId": "{{set:HUBSPOT_PKG}}",
+      "appAccountId": "{{app:hubspot}}",
+      "inputMappingConfig": {
+       "objectTypeId": {
+        "type": "static",
+        "value": "0-1"
+       },
+       "fields|fieldsToFilterBy": {
+        "type": "static",
+        "value": [
+         "associations.company"
+        ]
+       },
+       "fields|associations.company": {
+        "type": "reference",
+        "expression": "{{hubspot_company_id}}"
+       },
+       "limit": {
+        "type": "static",
+        "value": 100
+       },
+       "removeBlankValues": {
+        "type": "static",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "code",
+    "name": "Gather the CRM context",
+    "code_file": "crm_context_hubspot.py",
+    "description": "The notes, the people on the deal (for the writer) and the account's people (for the copy check), in the same shape every CRM gives. Free.",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the account's people in HubSpot}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "notes": {
+       "type": "string",
+       "sourceNodeId": "{{node:Put the notes in order}}",
+       "sourcePath": "$.hubspot_notes"
+      },
+      "contacts": {
+       "type": "array",
+       "sourceNodeId": "{{node:Read the deal's people in HubSpot}}",
+       "sourcePath": "$.result.results"
+      },
+      "people": {
+       "type": "array",
+       "sourceNodeId": "{{node:Read the account's people in HubSpot}}",
+       "sourcePath": "$.result.results"
+      }
+     }
     },
-    "deal_contact_emails": {
-     "type": "string",
-     "description": "Emails, | separated"
-    },
-    "account_people": {
-     "type": "string",
-     "description": "name|email per line, from HubSpot"
+    "outputSchema": {
+     "crm_notes": {
+      "type": "string",
+      "description": "The company's notes from the CRM, newest first, or a plain marker when there are none"
+     },
+     "deal_contacts": {
+      "type": "string",
+      "description": "People on the deal, one per line, or a plain marker"
+     },
+     "deal_contact_names": {
+      "type": "string",
+      "description": "Names, | separated"
+     },
+     "deal_contact_emails": {
+      "type": "string",
+      "description": "Emails, | separated"
+     },
+     "account_people": {
+      "type": "string",
+      "description": "name|email per line, from the CRM (empty when the CRM was not read)"
+     },
+     "people_source": {
+      "type": "string",
+      "description": "crm when account_people came from the CRM, clay when the contact is checked in Clay"
+     }
     }
    }
-  },
+  ],
+  "salesforce": [
+   {
+    "nodeType": "code",
+    "name": "Find the Salesforce record",
+    "code_file": "find_salesforce_id.py",
+    "description": "Reads the company's Salesforce Account id from its sync status and builds the read-only queries. Free.",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:P2 segment}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "sync_status": {
+       "sourceNodeId": "{{node:P2 segment}}",
+       "sourcePath": "$.fields['{{name:Sync status}}']"
+      }
+     }
+    },
+    "outputSchema": {
+     "salesforce_account_id": {
+      "type": "string",
+      "description": "The company's Salesforce Account id, empty when none"
+     },
+     "has_salesforce_id": {
+      "type": "boolean",
+      "description": "True when an id was found"
+     },
+     "q_tasks": {
+      "type": "string",
+      "description": "Read-only SOQL query, empty when there is no id"
+     },
+     "q_events": {
+      "type": "string",
+      "description": "Read-only SOQL query, empty when there is no id"
+     },
+     "q_opps": {
+      "type": "string",
+      "description": "Read-only SOQL query, empty when there is no id"
+     },
+     "q_roles": {
+      "type": "string",
+      "description": "Read-only SOQL query, empty when there is no id"
+     },
+     "q_people": {
+      "type": "string",
+      "description": "Read-only SOQL query, empty when there is no id"
+     }
+    }
+   },
+   {
+    "nodeType": "conditional",
+    "name": "Has a Salesforce id?",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Find the Salesforce record}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "has_salesforce_id": {
+       "type": "boolean",
+       "sourceNodeId": "{{node:Find the Salesforce record}}",
+       "sourcePath": "$.has_salesforce_id"
+      }
+     }
+    },
+    "conditionalMode": "rules",
+    "rulesConditionalConfig": {
+     "rules": [
+      {
+       "id": "has_id",
+       "name": "Has a Salesforce id",
+       "condition": {
+        "type": "GroupOp",
+        "combinationMode": "And",
+        "items": [
+         {
+          "type": "BinOp",
+          "dataPath": [
+           "has_salesforce_id"
+          ],
+          "operator": "True"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "nodeType": "tool",
+    "name": "Read the activity in Salesforce",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Has a Salesforce id?}}",
+      "ruleId": "has_id"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "q_tasks": {
+       "sourceNodeId": "{{node:Find the Salesforce record}}",
+       "sourcePath": "$.q_tasks"
+      }
+     }
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "salesforce-lookup-via-soql",
+      "actionPackageId": "{{set:SALESFORCE_PKG}}",
+      "appAccountId": "{{app:salesforce}}",
+      "inputMappingConfig": {
+       "soql_query": {
+        "type": "reference",
+        "expression": "{{q_tasks}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "tool",
+    "name": "Read the meetings in Salesforce",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the activity in Salesforce}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "q_events": {
+       "sourceNodeId": "{{node:Find the Salesforce record}}",
+       "sourcePath": "$.q_events"
+      }
+     }
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "salesforce-lookup-via-soql",
+      "actionPackageId": "{{set:SALESFORCE_PKG}}",
+      "appAccountId": "{{app:salesforce}}",
+      "inputMappingConfig": {
+       "soql_query": {
+        "type": "reference",
+        "expression": "{{q_events}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "tool",
+    "name": "Read the opportunities in Salesforce",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the meetings in Salesforce}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "q_opps": {
+       "sourceNodeId": "{{node:Find the Salesforce record}}",
+       "sourcePath": "$.q_opps"
+      }
+     }
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "salesforce-lookup-via-soql",
+      "actionPackageId": "{{set:SALESFORCE_PKG}}",
+      "appAccountId": "{{app:salesforce}}",
+      "inputMappingConfig": {
+       "soql_query": {
+        "type": "reference",
+        "expression": "{{q_opps}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "tool",
+    "name": "Read the opportunity contacts in Salesforce",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the opportunities in Salesforce}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "q_roles": {
+       "sourceNodeId": "{{node:Find the Salesforce record}}",
+       "sourcePath": "$.q_roles"
+      }
+     }
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "salesforce-lookup-via-soql",
+      "actionPackageId": "{{set:SALESFORCE_PKG}}",
+      "appAccountId": "{{app:salesforce}}",
+      "inputMappingConfig": {
+       "soql_query": {
+        "type": "reference",
+        "expression": "{{q_roles}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "tool",
+    "name": "Read the account's people in Salesforce",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the opportunity contacts in Salesforce}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "q_people": {
+       "sourceNodeId": "{{node:Find the Salesforce record}}",
+       "sourcePath": "$.q_people"
+      }
+     }
+    },
+    "tools": [
+     {
+      "toolType": "clay_action",
+      "actionKey": "salesforce-lookup-via-soql",
+      "actionPackageId": "{{set:SALESFORCE_PKG}}",
+      "appAccountId": "{{app:salesforce}}",
+      "inputMappingConfig": {
+       "soql_query": {
+        "type": "reference",
+        "expression": "{{q_people}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "nodeType": "merge",
+    "name": "Salesforce checked",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Read the account's people in Salesforce}}"
+     },
+     {
+      "sourceNode": "{{node:Has a Salesforce id?}}",
+      "isDefaultRoute": true
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "has_salesforce_id": {
+       "type": "boolean"
+      }
+     }
+    },
+    "mergeInputMappingConfig": {
+     "has_salesforce_id": {
+      "type": "coalesce",
+      "candidates": [
+       {
+        "type": "reference",
+        "expression": "{{has_id_m}}",
+        "sourceBindings": {
+         "has_id_m": {
+          "sourceNodeId": "{{node:Find the Salesforce record}}",
+          "sourcePath": "$.has_salesforce_id"
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "nodeType": "code",
+    "name": "Gather the CRM context",
+    "code_file": "crm_context_salesforce.py",
+    "description": "Turns the Salesforce activities, the chosen opportunity, its contact roles and the account's contacts into the same context every CRM gives the writer and the copy check. Free.",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:Salesforce checked}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "has_id": {
+       "type": "boolean",
+       "sourceNodeId": "{{node:Find the Salesforce record}}",
+       "sourcePath": "$.has_salesforce_id"
+      },
+      "play": {
+       "type": "string",
+       "sourceNodeId": "{{node:P2 segment}}",
+       "sourcePath": "$.fields['{{name:Play}}']"
+      },
+      "tasks": {
+       "type": "object",
+       "sourceNodeId": "{{node:Read the activity in Salesforce}}",
+       "sourcePath": "$.result"
+      },
+      "events": {
+       "type": "object",
+       "sourceNodeId": "{{node:Read the meetings in Salesforce}}",
+       "sourcePath": "$.result"
+      },
+      "opps": {
+       "type": "object",
+       "sourceNodeId": "{{node:Read the opportunities in Salesforce}}",
+       "sourcePath": "$.result"
+      },
+      "roles": {
+       "type": "object",
+       "sourceNodeId": "{{node:Read the opportunity contacts in Salesforce}}",
+       "sourcePath": "$.result"
+      },
+      "people": {
+       "type": "object",
+       "sourceNodeId": "{{node:Read the account's people in Salesforce}}",
+       "sourcePath": "$.result"
+      }
+     }
+    },
+    "outputSchema": {
+     "crm_notes": {
+      "type": "string",
+      "description": "The company's notes from the CRM, newest first, or a plain marker when there are none"
+     },
+     "deal_contacts": {
+      "type": "string",
+      "description": "People on the deal, one per line, or a plain marker"
+     },
+     "deal_contact_names": {
+      "type": "string",
+      "description": "Names, | separated"
+     },
+     "deal_contact_emails": {
+      "type": "string",
+      "description": "Emails, | separated"
+     },
+     "account_people": {
+      "type": "string",
+      "description": "name|email per line, from the CRM (empty when the CRM was not read)"
+     },
+     "people_source": {
+      "type": "string",
+      "description": "crm when account_people came from the CRM, clay when the contact is checked in Clay"
+     }
+    }
+   }
+  ],
+  "other": [
+   {
+    "nodeType": "code",
+    "name": "Gather the CRM context",
+    "code_file": "crm_context_other.py",
+    "description": "No CRM reads: the writer works from the company's record in Audiences and the contact is checked in Clay. Free.",
+    "incomingEdges": [
+     {
+      "sourceNode": "{{node:P2 segment}}"
+     }
+    ],
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "account_id": {
+       "sourceNodeId": "{{node:P2 segment}}",
+       "sourcePath": "$.fields.id"
+      }
+     }
+    },
+    "outputSchema": {
+     "crm_notes": {
+      "type": "string",
+      "description": "The company's notes from the CRM, newest first, or a plain marker when there are none"
+     },
+     "deal_contacts": {
+      "type": "string",
+      "description": "People on the deal, one per line, or a plain marker"
+     },
+     "deal_contact_names": {
+      "type": "string",
+      "description": "Names, | separated"
+     },
+     "deal_contact_emails": {
+      "type": "string",
+      "description": "Emails, | separated"
+     },
+     "account_people": {
+      "type": "string",
+      "description": "name|email per line, from the CRM (empty when the CRM was not read)"
+     },
+     "people_source": {
+      "type": "string",
+      "description": "crm when account_people came from the CRM, clay when the contact is checked in Clay"
+     }
+    }
+   }
+  ]
+ },
+ "nodes": [
   {
    "nodeType": "agent",
    "name": "Write the outreach",
@@ -450,7 +884,7 @@
    },
    "incomingEdges": [
     {
-     "sourceNode": "{{node:List the deal contacts}}"
+     "sourceNode": "{{node:Gather the CRM context}}"
     }
    ],
    "inputSchema": {
@@ -460,12 +894,12 @@
       "sourceNodeId": "{{node:P2 segment}}",
       "sourcePath": "$.fields.id"
      },
-     "hubspot_notes": {
-      "sourceNodeId": "{{node:Put the notes in order}}",
-      "sourcePath": "$.hubspot_notes"
+     "crm_notes": {
+      "sourceNodeId": "{{node:Gather the CRM context}}",
+      "sourcePath": "$.crm_notes"
      },
      "deal_contacts": {
-      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourceNodeId": "{{node:Gather the CRM context}}",
       "sourcePath": "$.deal_contacts"
      }
     }
@@ -720,23 +1154,28 @@
      },
      "deal_contact_names": {
       "type": "string",
-      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourceNodeId": "{{node:Gather the CRM context}}",
       "sourcePath": "$.deal_contact_names"
      },
      "deal_contact_emails": {
       "type": "string",
-      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourceNodeId": "{{node:Gather the CRM context}}",
       "sourcePath": "$.deal_contact_emails"
      },
      "account_people": {
       "type": "string",
-      "sourceNodeId": "{{node:List the deal contacts}}",
+      "sourceNodeId": "{{node:Gather the CRM context}}",
       "sourcePath": "$.account_people"
      },
-     "hubspot_notes": {
+     "crm_notes": {
       "type": "string",
-      "sourceNodeId": "{{node:Put the notes in order}}",
-      "sourcePath": "$.hubspot_notes"
+      "sourceNodeId": "{{node:Gather the CRM context}}",
+      "sourcePath": "$.crm_notes"
+     },
+     "people_source": {
+      "type": "string",
+      "sourceNodeId": "{{node:Gather the CRM context}}",
+      "sourcePath": "$.people_source"
      },
      "chosen_id": {
       "sourceNodeId": "{{node:Chosen person checked}}",

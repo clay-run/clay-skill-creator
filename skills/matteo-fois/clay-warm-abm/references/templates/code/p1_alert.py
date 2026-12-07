@@ -8,6 +8,7 @@ ICP = json.loads(r'''__ICP_JSON__''')
 COOLDOWN_DAYS = int(ICP.get("cooldown_days") or 14)
 NO_RISK = {"", "none", "n/a", "no", "-", "null"}
 BANNED = ("the notes", "our notes", "debrief", "crm", "hubspot", "clay", "tracking", "visited", "website")
+BANNED += ("salesforce",) if str(ICP.get("crm") or "").lower() == "salesforce" else ()  # the user's own CRM, like HubSpot
 KEYS = ("account_id", "company", "play", "rationale", "why_now", "best_contact_name", "best_contact_title",
         "best_contact_id", "contact_reason", "channel", "first_line", "talking_points", "risk_flags")
 

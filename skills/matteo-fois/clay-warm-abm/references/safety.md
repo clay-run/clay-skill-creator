@@ -7,8 +7,9 @@ Read this before the first write in any phase. These rules hold in every phase a
 1. **Ask before anything that sends, publishes, runs, enables or spends.** Show what will happen and the credit
    estimate, then wait for an explicit yes in that same turn. Clay's own approval gate (`approval_required`) is
    shown to the person, never worked around.
-2. **The CRM is read-only.** This skill never writes to HubSpot: no notes, tasks, properties or associations.
-   The only HubSpot step is a lookup that reads notes.
+2. **The CRM is read-only.** This skill never writes to the CRM (HubSpot, Salesforce or any other): no notes,
+   tasks, properties, fields or associations. The only CRM steps are lookups that read: the HubSpot lookup, and
+   Salesforce SELECT queries built by `find_salesforce_id.py` from an id of letters and digits only.
 3. **Confirm the workspace** with `clay workspaces current` before the first write of every phase, and show its
    name and id. Every helper script checks it again (`--workspace`) and stops if it changed.
 4. **Prefix everything** you create (the person picks it; default `ABM ·` for objects, `ABM` for fields). Never
@@ -17,11 +18,13 @@ Read this before the first write in any phase. These rules hold in every phase a
 5. **Every number you show comes from a Clay call made in this run.** No guessed, remembered or example counts.
    Say which command produced it if asked.
 6. **Grounded copy.** Every claim about an account traces to a CRM field or a note. No invented facts, no fake
-   personalisation. Never mention notes, a debrief, the CRM, HubSpot or Clay to the prospect. Word limits are
+   personalisation. Never mention notes, a debrief, the CRM, its name (HubSpot, Salesforce) or Clay to the prospect. Word limits are
    enforced by the copy check. A "Needs review" draft never reaches a sequence.
 7. **Stop on surprises.** An unexpected error ends the step: explain it in plain words, give the fix from
    `troubleshooting.md`, and ask. No retry loops, no workarounds.
-8. **HubSpot only in v1.** Any other CRM stops at preflight with a clear "not supported yet" message.
+8. **Say what the CRM gives.** Preflight detects the CRM. HubSpot and Salesforce give notes; any other CRM, or a
+   company with no CRM id, gives none, and the person is told the emails come from the records alone. Never
+   pretend a draft came from notes that were not read.
 9. **No secrets in files or chat.** Clay sign-in stays in the CLI's own store. Never print a webhook URL, token or
    key. Never put one in icp.json, ids.json or any file.
 10. **Plain language.** Short replies, one decision at a time, numbers and links over prose.
@@ -38,7 +41,7 @@ Read this before the first write in any phase. These rules hold in every phase a
 | Resume a paused trigger, `signals create/update/pause/resume` | **yes** | signals bill per record checked | **yes** |
 | `workflows delete`, `audiences archive`, `audiences fields delete` (undo, via `cleanup.py`) | **yes** | 0 | **yes**, once for the whole list |
 | `workflows actions test` | no | the action's own price | **yes** |
-| Launch a sequence, connect a mailbox, connect HubSpot, raise a credit limit | not possible from the CLI | | The person does it in Clay; give exact steps |
+| Launch a sequence, connect a mailbox, connect a CRM, raise a credit limit | not possible from the CLI | | The person does it in Clay; give exact steps |
 
 ## The approval script (use these words, adapted)
 
@@ -70,8 +73,8 @@ send, or spend beyond the estimate needs a new yes.
   the writer agent; the lookups were free.
 - Scoring: `estimate-credits` prices its most expensive branch (the research agent), so quote it as "up to X
   (worst case: only accounts the research agent runs on cost credits)". Most accounts score on rules alone for 0; a
-  real 10-account sample cost 0.1. Warmth costs 0. A play costs its writer agent per account; the HubSpot and
-  Audiences lookups are free. Always quote `estimate-credits`, never these notes.
+  real 10-account sample cost 0.1. Warmth costs 0. A play costs its writer agent per account; the HubSpot,
+  Salesforce and Audiences lookups are free. Always quote `estimate-credits`, never these notes.
 - If one operation would use 10% or more of the remaining data-credit balance, say so plainly before asking.
 - After any run, read the real spend with `clay workflows runs get <runId>` (`dataCreditsUsed`,
   `actionCreditsUsed`) and report it next to the estimate. If it is over the estimate, stop and say so.
@@ -79,7 +82,7 @@ send, or spend beyond the estimate needs a new yes.
 ## Things Claude must never do
 
 - Send, enrol, launch, or connect a mailbox.
-- Write to HubSpot.
+- Write to the CRM (HubSpot, Salesforce or any other).
 - Publish a workflow, start a run or a backfill without the person's yes for that scope.
 - Touch any object without the prefix (another team's workflows, segments or fields).
 - Delete instead of fixing, or delete anything the person did not ask to remove.
