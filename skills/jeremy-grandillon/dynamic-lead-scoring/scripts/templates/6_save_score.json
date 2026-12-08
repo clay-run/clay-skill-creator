@@ -1,0 +1,84 @@
+{
+ "nodeType": "tool",
+ "name": "Save the score",
+ "tools": [
+  {
+   "toolType": "clay_action",
+   "actionKey": "upsert-audiences-record",
+   "actionPackageId": "b1ab3d5d-b0db-4b30-9251-3f32d8b103c1",
+   "inputMappingConfig": {
+    "entityType": {
+     "type": "static",
+     "value": "CONTACT"
+    },
+    "lookupFields|id": {
+     "type": "reference",
+     "expression": "{{record_id}}"
+    },
+    "lookupFields|selectedLookupFields": {
+     "type": "static",
+     "value": [
+      "id"
+     ]
+    },
+    "recordFields|selectedRecordFields": {
+     "type": "static",
+     "value": [
+      "<F_SCORE>",
+      "<F_BAND>",
+      "<F_REASONS>",
+      "<F_SCORED_ON>"
+     ]
+    },
+    "recordFields|<F_SCORE>": {
+     "type": "reference",
+     "expression": "{{score}}"
+    },
+    "recordFields|<F_REASONS>": {
+     "type": "reference",
+     "expression": "{{reasons}}"
+    },
+    "recordFields|<F_BAND>": {
+     "type": "reference",
+     "expression": "{{band}}"
+    },
+    "recordFields|<F_SCORED_ON>": {
+     "type": "reference",
+     "expression": "{{scored_on}}"
+    }
+   }
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "band": {
+    "sourceNodeId": "<SCORE>",
+    "sourcePath": "$.band"
+   },
+   "score": {
+    "sourceNodeId": "<SCORE>",
+    "sourcePath": "$.score"
+   },
+   "reasons": {
+    "sourceNodeId": "<SCORE>",
+    "sourcePath": "$.reasons"
+   },
+   "record_id": {
+    "sourceNodeId": "<TRIGGER>",
+    "sourcePath": "$.record_id"
+   },
+   "scored_on": {
+    "sourceNodeId": "<SCORE>",
+    "sourcePath": "$.scored_on"
+   }
+  }
+ },
+ "incomingEdges": [
+  {
+   "sourceNode": "<CHECK>",
+   "ruleId": "save_today",
+   "ruleName": "Yes, save it"
+  }
+ ]
+}

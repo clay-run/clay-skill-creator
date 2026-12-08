@@ -1,0 +1,52 @@
+{
+ "nodeType": "tool",
+ "name": "Look up the person",
+ "tools": [
+  {
+   "toolType": "clay_action",
+   "actionKey": "lookup-in-audiences",
+   "actionPackageId": "b1ab3d5d-b0db-4b30-9251-3f32d8b103c1",
+   "inputMappingConfig": {
+    "limit": {
+     "type": "static",
+     "value": 1
+    },
+    "entityType": {
+     "type": "static",
+     "value": "CONTACT"
+    },
+    "dataToInclude": {
+     "type": "static",
+     "value": [
+      "fields",
+      "related_ids"
+     ]
+    },
+    "fields|__entity_id__": {
+     "type": "reference",
+     "expression": "{{record_id}}"
+    },
+    "fields|fieldsToFilterBy": {
+     "type": "static",
+     "value": [
+      "__entity_id__"
+     ]
+    }
+   }
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "record_id": {
+    "sourceNodeId": "<TRIGGER>",
+    "sourcePath": "$.record_id"
+   }
+  }
+ },
+ "incomingEdges": [
+  {
+   "sourceNode": "<EVENTS>"
+  }
+ ]
+}

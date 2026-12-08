@@ -1,0 +1,79 @@
+{
+ "nodeType": "code",
+ "name": "Score the lead",
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "as_of": {
+    "type": "string",
+    "sourceNodeId": "<TRIGGER>",
+    "sourcePath": "$.as_of"
+   },
+   "events": {
+    "type": "object",
+    "sourceNodeId": "<EVENTS>",
+    "sourcePath": "$.result"
+   },
+   "person": {
+    "type": "object",
+    "sourceNodeId": "<PERSON>",
+    "sourcePath": "$.result.records[0].fields"
+   },
+   "company": {
+    "type": "array",
+    "sourceNodeId": "<COMPANY>",
+    "sourcePath": "$.result.records"
+   }
+  }
+ },
+ "outputSchema": {
+  "type": "object",
+  "required": [
+   "score",
+   "fit",
+   "intent",
+   "band",
+   "reasons",
+   "days_silent",
+   "duplicates_ignored",
+   "save",
+   "scored_on"
+  ],
+  "properties": {
+   "fit": {
+    "type": "number"
+   },
+   "band": {
+    "type": "string"
+   },
+   "save": {
+    "type": "boolean"
+   },
+   "score": {
+    "type": "number"
+   },
+   "intent": {
+    "type": "number"
+   },
+   "reasons": {
+    "type": "string"
+   },
+   "scored_on": {
+    "type": "string"
+   },
+   "days_silent": {
+    "type": "number"
+   },
+   "duplicates_ignored": {
+    "type": "number"
+   }
+  }
+ },
+ "code": "<CONTENTS OF score_node.py>",
+ "incomingEdges": [
+  {
+   "sourceNode": "<COMPANY>"
+  }
+ ],
+ "description": "Scores the lead: fit from who they are, plus intent from their recent activity, where each signal loses half its value after a set number of days."
+}

@@ -1,0 +1,42 @@
+{
+ "nodeType": "conditional",
+ "name": "Today’s score?",
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "save": {
+    "type": "boolean",
+    "sourceNodeId": "<SCORE>",
+    "sourcePath": "$.save"
+   }
+  }
+ },
+ "conditionalMode": "rules",
+ "rulesConditionalConfig": {
+  "rules": [
+   {
+    "id": "save_today",
+    "name": "Yes, save it",
+    "condition": {
+     "type": "GroupOp",
+     "items": [
+      {
+       "type": "BinOp",
+       "dataPath": [
+        "save"
+       ],
+       "operator": "True"
+      }
+     ],
+     "combinationMode": "And"
+    }
+   }
+  ],
+  "endRunOnNoMatch": true
+ },
+ "incomingEdges": [
+  {
+   "sourceNode": "<SCORE>"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "nodeType": "tool",
+ "name": "Read the lead's events",
+ "tools": [
+  {
+   "toolType": "clay_action",
+   "actionKey": "get-audiences-activity",
+   "actionPackageId": "b1ab3d5d-b0db-4b30-9251-3f32d8b103c1",
+   "inputMappingConfig": {
+    "limit": {
+     "type": "static",
+     "value": 200
+    },
+    "entityId": {
+     "type": "reference",
+     "expression": "{{record_id}}"
+    },
+    "entityType": {
+     "type": "static",
+     "value": "CONTACT"
+    },
+    "daysLookback": {
+     "type": "static",
+     "value": 365
+    }
+   }
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "record_id": {
+    "sourceNodeId": "<TRIGGER>",
+    "sourcePath": "$.record_id"
+   }
+  }
+ },
+ "incomingEdges": [
+  {
+   "sourceNode": "<TRIGGER>"
+  }
+ ]
+}

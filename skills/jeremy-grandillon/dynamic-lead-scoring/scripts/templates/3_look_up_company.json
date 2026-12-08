@@ -1,0 +1,60 @@
+{
+ "nodeType": "tool",
+ "name": "Look up the company",
+ "tools": [
+  {
+   "toolType": "clay_action",
+   "actionKey": "lookup-in-audiences",
+   "actionPackageId": "b1ab3d5d-b0db-4b30-9251-3f32d8b103c1",
+   "inputMappingConfig": {
+    "limit": {
+     "type": "static",
+     "value": 1
+    },
+    "entityType": {
+     "type": "static",
+     "value": "ACCOUNT"
+    },
+    "dataToInclude": {
+     "type": "static",
+     "value": [
+      "fields"
+     ]
+    },
+    "fields|__entity_id__": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{account_id}}"
+      },
+      {
+       "type": "static",
+       "value": "0"
+      }
+     ]
+    },
+    "fields|fieldsToFilterBy": {
+     "type": "static",
+     "value": [
+      "__entity_id__"
+     ]
+    }
+   }
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "account_id": {
+    "sourceNodeId": "<PERSON>",
+    "sourcePath": "$.result.records[0].related_ids.account_ids[0]"
+   }
+  }
+ },
+ "incomingEdges": [
+  {
+   "sourceNode": "<PERSON>"
+  }
+ ]
+}
