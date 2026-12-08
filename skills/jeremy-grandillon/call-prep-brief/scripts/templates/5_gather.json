@@ -1,0 +1,91 @@
+{
+ "nodeType": "code",
+ "name": "Gather what we know",
+ "code": "<CONTENTS OF gather_node.py>",
+ "incomingEdges": [
+  {
+   "sourceNode": "<COLLEAGUES>"
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "as_of": {
+    "type": "string",
+    "sourceNodeId": "<TRIGGER>",
+    "sourcePath": "$.as_of"
+   },
+   "events": {
+    "type": "object",
+    "sourceNodeId": "<EVENTS>",
+    "sourcePath": "$.result"
+   },
+   "person": {
+    "type": "object",
+    "sourceNodeId": "<PERSON>",
+    "sourcePath": "$.result.records[0].fields"
+   },
+   "company": {
+    "type": "array",
+    "sourceNodeId": "<COMPANY>",
+    "sourcePath": "$.result.records"
+   },
+   "colleagues": {
+    "type": "array",
+    "sourceNodeId": "<COLLEAGUES>",
+    "sourcePath": "$.result.records"
+   }
+  }
+ },
+ "outputSchema": {
+  "type": "object",
+  "required": [
+   "name",
+   "first_name",
+   "title",
+   "company",
+   "today",
+   "crm_history",
+   "call_notes",
+   "product_usage",
+   "recent_signals",
+   "save",
+   "prepared_on"
+  ],
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "first_name": {
+    "type": "string"
+   },
+   "title": {
+    "type": "string"
+   },
+   "company": {
+    "type": "string"
+   },
+   "today": {
+    "type": "string"
+   },
+   "crm_history": {
+    "type": "string"
+   },
+   "call_notes": {
+    "type": "string"
+   },
+   "product_usage": {
+    "type": "string"
+   },
+   "recent_signals": {
+    "type": "string"
+   },
+   "save": {
+    "type": "boolean"
+   },
+   "prepared_on": {
+    "type": "string"
+   }
+  }
+ }
+}

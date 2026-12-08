@@ -1,0 +1,42 @@
+{
+ "nodeType": "conditional",
+ "name": "Today’s brief?",
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "save": {
+    "type": "boolean",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.save"
+   }
+  }
+ },
+ "conditionalMode": "rules",
+ "rulesConditionalConfig": {
+  "rules": [
+   {
+    "id": "save_today",
+    "name": "Yes, save it",
+    "condition": {
+     "type": "GroupOp",
+     "items": [
+      {
+       "type": "BinOp",
+       "dataPath": [
+        "save"
+       ],
+       "operator": "True"
+      }
+     ],
+     "combinationMode": "And"
+    }
+   }
+  ],
+  "endRunOnNoMatch": true
+ },
+ "incomingEdges": [
+  {
+   "sourceNode": "<BRIEF>"
+  }
+ ]
+}

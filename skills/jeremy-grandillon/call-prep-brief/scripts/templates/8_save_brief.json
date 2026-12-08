@@ -1,0 +1,75 @@
+{
+ "nodeType": "tool",
+ "name": "Save the brief",
+ "incomingEdges": [
+  {
+   "sourceNode": "<CHECK>",
+   "ruleId": "save_today",
+   "ruleName": "Yes, save it"
+  }
+ ],
+ "tools": [
+  {
+   "toolType": "clay_action",
+   "actionKey": "upsert-audiences-record",
+   "actionPackageId": "b1ab3d5d-b0db-4b30-9251-3f32d8b103c1",
+   "inputMappingConfig": {
+    "entityType": {
+     "type": "static",
+     "value": "CONTACT"
+    },
+    "lookupFields|id": {
+     "type": "reference",
+     "expression": "{{record_id}}"
+    },
+    "lookupFields|selectedLookupFields": {
+     "type": "static",
+     "value": [
+      "id"
+     ]
+    },
+    "recordFields|selectedRecordFields": {
+     "type": "static",
+     "value": [
+      "<F_BRIEF>",
+      "<F_OPENER>",
+      "<F_PREPARED_ON>"
+     ]
+    },
+    "recordFields|<F_BRIEF>": {
+     "type": "reference",
+     "expression": "{{brief}}"
+    },
+    "recordFields|<F_OPENER>": {
+     "type": "reference",
+     "expression": "{{opener}}"
+    },
+    "recordFields|<F_PREPARED_ON>": {
+     "type": "reference",
+     "expression": "{{prepared_on}}"
+    }
+   }
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "record_id": {
+    "sourceNodeId": "<TRIGGER>",
+    "sourcePath": "$.record_id"
+   },
+   "brief": {
+    "sourceNodeId": "<BRIEF>",
+    "sourcePath": "$.brief"
+   },
+   "opener": {
+    "sourceNodeId": "<BRIEF>",
+    "sourcePath": "$.opener"
+   },
+   "prepared_on": {
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.prepared_on"
+   }
+  }
+ }
+}

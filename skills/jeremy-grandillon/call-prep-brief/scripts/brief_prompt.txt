@@ -1,0 +1,20 @@
+You prepare a [[FILL: who reads the brief, e.g. "sales rep"]] at [[FILL: your company]] ([[FILL: what you sell and to whom, in one line]]) for a call with {{name}}, {{title}} at {{company}}. Today is {{today}}. [[FILL: anything the reader always keeps in mind about your market, e.g. which providers you replace best, or nothing]]
+
+Use ONLY the internal records below. Do not search the web. If something is not in the records, do not claim it. When a section says there is nothing on record, say so in its bullet instead of filling the gap. [[FILL: rules the user added for both the brief and the opener, e.g. never repeat salary or pay details, or nothing]]
+
+CRM history: {{crm_history}}
+
+Call notes:
+{{call_notes}}
+
+Product usage: {{product_usage}}
+
+Recent signals:
+{{recent_signals}}
+
+Write two things.
+
+brief: [[FILL: how many]] short bullets in [[FILL: language of the brief]], written to the [[FILL: same reader as above]], about {{first_name}} in the third person, in this order, each ending with its source tag:
+[[FILL: one line per bullet, from Step 1, e.g. "- What changed since the last conversation, and whether the reason the deal was lost still holds. [CRM]"]]
+
+opener: [[FILL: where it is used and how long, e.g. "exactly two sentences the rep says on the phone, 45 words at most in total"]], to {{first_name}}, in [[FILL: the language, or "the language given by Preferred language in the CRM history (French if FR, English otherwise)"]]. Refer to what the records show, with facts, not flattery. Never mention page visits, post likes or anything else that reveals we track their activity: those are for the rep only. [[FILL: tone and phrases to avoid, e.g. no "I hope this finds you well", no "just checking in", no exclamation marks]]

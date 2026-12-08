@@ -1,0 +1,65 @@
+{
+ "nodeType": "tool",
+ "name": "Find colleagues who use the product",
+ "incomingEdges": [
+  {
+   "sourceNode": "<COMPANY>"
+  }
+ ],
+ "tools": [
+  {
+   "toolType": "clay_action",
+   "actionKey": "lookup-in-audiences",
+   "actionPackageId": "b1ab3d5d-b0db-4b30-9251-3f32d8b103c1",
+   "inputMappingConfig": {
+    "entityType": {
+     "type": "static",
+     "value": "CONTACT"
+    },
+    "limit": {
+     "type": "static",
+     "value": 25
+    },
+    "dataToInclude": {
+     "type": "static",
+     "value": [
+      "fields"
+     ]
+    },
+    "fields|fieldsToFilterBy": {
+     "type": "static",
+     "value": [
+      "<F_COMPANY>",
+      "<F_MARKER>"
+     ]
+    },
+    "fields|<F_COMPANY>": {
+     "type": "coalesce",
+     "candidates": [
+      {
+       "type": "reference",
+       "expression": "{{company_name}}"
+      },
+      {
+       "type": "static",
+       "value": "(no company)"
+      }
+     ]
+    },
+    "fields|<F_MARKER>": {
+     "type": "static",
+     "value": "<MARKER_VALUE>"
+    }
+   }
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "company_name": {
+    "sourceNodeId": "<PERSON>",
+    "sourcePath": "$.result.records[0].fields[\"<COMPANY_FIELD_NAME>\"]"
+   }
+  }
+ }
+}

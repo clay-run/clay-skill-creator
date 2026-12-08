@@ -1,0 +1,71 @@
+{
+ "nodeType": "agent",
+ "name": "Write the brief and opener",
+ "agentName": "<AGENT_NAME>",
+ "agentPrompt": "<CONTENTS OF brief_prompt.txt>",
+ "incomingEdges": [
+  {
+   "sourceNode": "<GATHER>"
+  }
+ ],
+ "inputSchema": {
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.name"
+   },
+   "first_name": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.first_name"
+   },
+   "title": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.title"
+   },
+   "company": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.company"
+   },
+   "today": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.today"
+   },
+   "crm_history": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.crm_history"
+   },
+   "call_notes": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.call_notes"
+   },
+   "product_usage": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.product_usage"
+   },
+   "recent_signals": {
+    "type": "string",
+    "sourceNodeId": "<GATHER>",
+    "sourcePath": "$.recent_signals"
+   }
+  }
+ },
+ "outputSchema": {
+  "brief": {
+   "type": "string",
+   "description": "The bullets for the rep, in the order and with the source tags the instructions give"
+  },
+  "opener": {
+   "type": "string",
+   "description": "The opener to the lead, within the length the instructions give"
+  }
+ }
+}
