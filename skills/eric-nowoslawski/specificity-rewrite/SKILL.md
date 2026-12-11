@@ -47,6 +47,7 @@ unavailable rather than guessing.
 | Input | What the installer supplies | If it is missing |
 |---|---|---|
 | **The rows** | a table, CSV or audience with `domain` and `company_name` | no default |
+| **Where the output lands** | a Clay table or audience to receive the new columns | the Clay MCP connector has no table or column surface and cannot write them. On a connector-only session, or when the row source is a CSV, do the work and hand the columns back in your reply — and say plainly that nothing was written to Clay |
 | **A description of what each company sells** | one honest paragraph per company, from their company data or their site | **this is the whole input.** With no description the row blanks — correctly. See Step 2 for why "just fetch the homepage" fails on exactly the lists this works best on |
 | **The sender's capability list** | a fixed block of short lines naming what they actually do, **plus a "we do NOT do" line** | **ask, and lock it once per client, not per row.** This is the part people forget and it is the whole safety mechanism: the model may only promise something on this list. The "do NOT" line is what stops it borrowing adjacent promises |
 | **Their offerings or revenue streams** | extra columns if they have them | not required; they sharpen the anchor |

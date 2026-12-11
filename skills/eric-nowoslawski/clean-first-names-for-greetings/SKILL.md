@@ -48,6 +48,7 @@ unavailable rather than guessing.
 | Input | What the installer supplies | If it is missing |
 |---|---|---|
 | **The rows** | a table, CSV or audience with `first_name_raw` per row | no default — there is nothing to clean. This is the only hard requirement |
+| **Where the output lands** | a Clay table or audience to receive the new columns | the Clay MCP connector has no table or column surface and cannot write them. On a connector-only session, or when the row source is a CSV, do the work and hand the columns back in your reply — and say plainly that nothing was written to Clay |
 | **`last_name_raw`** | the raw last-name column, if they have one | not required, but **ask for it** — it is free and it is what catches the duplicated-full-name and company-in-the-person-column cases. Without it those rows ship uncaught |
 | **`company_name_raw`** | the raw company column, if they have one | not required, but **ask** — it is the only reliable discriminator for short ALL-CAPS tokens. Without it, guard G2 cannot run and a company name can ship as a person |
 | **Where the cleaned value is written** | the column name their copy will reference | default `first_name_clean`, and **say you used it**. Keep the raw value in place beside it so a human can always see the source string |

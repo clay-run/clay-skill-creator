@@ -49,6 +49,7 @@ unavailable rather than guessing.
 | Input | What the installer supplies | If it is missing |
 |---|---|---|
 | **The rows** | a table, CSV or audience with `company_name` and `domain` | no default |
+| **Where the output lands** | a Clay table or audience to receive the new columns | the Clay MCP connector has no table or column surface and cannot write them. On a connector-only session, or when the row source is a CSV, do the work and hand the columns back in your reply — and say plainly that nothing was written to Clay |
 | **What bullet 1, 2 and 3 are each about** | three subjects, **in the sender's own words**, naming things they build, sell or run | **no default, and do not invent one.** If they cannot name three, say this is the wrong play and stop. This is the input the 91% depends on |
 | **What specific detail must appear per slot** | for each slot, what about the prospect has to show up in the bullet | ask. Without it the bullets are about the sender, not the prospect |
 | **What must never appear** | competitors, dollar figures, headcounts, named customers, anything they do not actually do | ask explicitly. The model borrows adjacent promises without a stated prohibition |

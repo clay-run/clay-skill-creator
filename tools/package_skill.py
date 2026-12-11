@@ -31,6 +31,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -631,20 +632,66 @@ def validate(root: str, action_catalog: dict | None = None) -> dict:
         # `workflow_declared_without_build_step` below already BLOCKS the conservative direction —
         # declared workflow, body reads otherwise. This is its complement, and it reports rather than
         # blocks for the reason above: understating is a reach problem, overstating is a broken run.
-        authors = re.search(r"clay (?:workflows (?:create|nodes|graph|triggers|publish|code)"
-                            r"|routines create)", body)
+        #
+        # SCANNED FOR INTENT, NOT FOR COMMANDS, and that distinction is the whole lesson here. The
+        # first version of this check matched `clay workflows create` and friends. Six readers then
+        # took the library a batch each and read every file, and the misses were unanimous in shape:
+        # Clay authoring stated in prose, or with a different noun, or inside a script.
+        #   confidence-gated-routing — "Writes: a new draft Clay Workflow in the installer's
+        #     workspace". Its only CLI verbs are `clay whoami` and `clay workflows runs`.
+        #   clay-lead-gen-machine — "builds live workflows". Contains no `clay` command at all.
+        #   campaign-angle-finder — "this adds seven columns to <the table you named>", declared
+        #     `logic-only`, which is the most connector-safe value in the taxonomy.
+        #   outbound-play-builder — the creation is `clay("workflows", "create", ...)` in argv form
+        #     inside scripts/build_workflow.py, invisible to any scan of SKILL.md.
+        #
+        # So: union of signals, across the body AND the package's scripts, and the finding is worded
+        # as a prompt for review rather than a verdict. Reading the `**Writes**` declaration alone is
+        # not enough either — gunner-park has none, and clay-lead-gen-machine's names a CSV while its
+        # workflow creation sits three sections away. No mechanical check is reliable on prose; this
+        # one is calibrated to over-report and say so, because a false positive costs a glance and a
+        # false negative ships a skill to someone who cannot run it.
+        authoring_signals: list[tuple[str, str]] = []
+        scan = body
+        try:
+            for sp in sorted(glob.glob(os.path.join(root, "scripts", "*"))):
+                if os.path.isfile(sp):
+                    with open(sp, encoding="utf-8", errors="replace") as fh:
+                        scan += "\n" + fh.read()
+        except OSError:
+            pass                                  # an unreadable script is not the creator's finding
+        for pat, what in (
+            (r"clay (?:workflows (?:create|nodes|graph|triggers|publish|code)|routines create)",
+             "a CLI authoring command"),
+            (r"""clay\(\s*["']workflows["']\s*,\s*["'](?:create|nodes|triggers)["']""",
+             "an argv-form authoring call in a script"),
+            (r"(?i)\badds?\s+(?:\w+\s+)?(?:columns?|fields?)\s+to\b", "a declared column or field write"),
+            (r"(?i)\b(?:new|a)\s+draft\s+Clay\s+Workflow\b", "a declared new workflow"),
+            (r"(?i)\bbuilds?\s+(?:live\s+)?(?:a\s+|the\s+)?Clay\s+[Ww]orkflows?\b", "prose that builds a workflow"),
+            (r"(?i)\bcreates?\s+a\s+workflow\s+in\s+your\s+Clay\s+workspace\b", "prose that creates a workflow"),
+            (r"(?i)\bclay audiences fields create\b", "an Audiences field creation"),
+        ):
+            if re.search(pat, scan):
+                authoring_signals.append((pat, what))
+        authors = authoring_signals[0] if authoring_signals else None
         declared_m = re.search(r"(?im)^mechanism:\s*([a-z-]+)\s*$", body)
         declared = declared_m.group(1).strip().lower() if declared_m else ""
         if authors and declared != "workflow":
             shown = f"`mechanism: {declared}`" if declared else "no `mechanism` at all"
+            seen = "; ".join(sorted({w for _, w in authoring_signals}))
             add("mechanism_understates_authoring", "report",
-                f"this skill declares {shown} but calls `{authors.group(0)}`, which authors a Clay "
-                f"workflow. The Clay MCP connector can RUN a registered workflow and cannot BUILD "
-                f"one, so the marketplace reads `mechanism` to decide whether to offer a skill to a "
-                f"connector-only user. Declared as anything but `workflow`, this one gets offered to "
-                f"people who cannot run it, and they find out at the build step. Set "
-                f"`mechanism: workflow`, or remove the authoring commands if building a workflow is "
-                f"not actually what this skill delivers", ROOT_FILE)
+                f"this skill declares {shown}, but it reads as though it AUTHORS something in the "
+                f"installer's Clay workspace — found {seen}. The Clay MCP connector can RUN a "
+                f"registered workflow and cannot BUILD one, and it has no table, column or field "
+                f"surface at all; the marketplace reads `mechanism` to decide whether to offer a "
+                f"skill to a connector-only user. Declared as anything but `workflow`, a skill that "
+                f"builds gets offered to people who cannot run it, and they find out at the build "
+                f"step. Either set `mechanism: workflow`, or — if what it needs is a table or a "
+                f"field rather than a workflow, which `mechanism` has no value for — say so in "
+                f"`## Declared inputs` with what happens when it is absent. This check reads prose "
+                f"and is deliberately over-eager: if it has misread you, the authoring wording is "
+                f"worth tightening anyway, because an agent will misread it the same way",
+                ROOT_FILE)
 
         # 2e — the steps that stop must be DECLARED. Reported, never blocking, and only for skills
         # that plainly have a gate to declare.
