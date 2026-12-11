@@ -60,6 +60,7 @@ your answers to a file, so the next person on your team doesn't have to answer t
 - **Reads** — an identifier per company and the windows you choose, via headcount sources.
 - **Writes** — nothing. The deliverable is handed back to you.
 - **Never** — writes to a CRM, or reports growth outside a window you declared.
+- **Halts** — Step 1 spend-approval.
 
 ## Step 0 — Verify Clay is working
 

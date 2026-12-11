@@ -56,6 +56,7 @@ your answers to a file, so the next person on your team doesn't have to answer t
 - **Reads** — the profile URL or known email on each contact, and the phone providers it queries.
 - **Writes** — nothing. The deliverable is handed back to you.
 - **Never** — writes to a CRM, or dials anything.
+- **Halts** — Step 2 spend-approval.
 
 ## Step 0 — Verify Clay is working
 

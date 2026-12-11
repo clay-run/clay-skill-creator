@@ -71,6 +71,7 @@ your answers to a file, so the next person on your team doesn't have to answer t
 - **Reads** — the posts you point it at and the interaction types you choose.
 - **Writes** — nothing. The deliverable is handed back to you.
 - **Never** — writes to a CRM, pushes anywhere, or contacts anyone who interacted.
+- **Halts** — Step 2 spend-approval.
 
 ## Step 0 — Verify Clay is working
 
