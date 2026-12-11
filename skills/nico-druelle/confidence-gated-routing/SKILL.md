@@ -21,6 +21,7 @@ expensive way to route.** The evidence, from the same 8 signups run three ways i
 
 | Setup | Model runs | Wrong owner |
 |---|---|---|
+| **A signed-in Clay CLI** | `clay login` already done on this machine | no default, and the Clay MCP connector cannot substitute. What this skill delivers is a new draft Clay Workflow in the installer's workspace; the connector can run a registered workflow but cannot build one, so there is nothing to hand over. On a connector-only session say so before the interview, not at the build step |
 | Rules on vendor headcount (form, enrichment, territory rules) | 0 | 2 of 8 |
 | A table with four AI columns on every row | 32 | 3 of 8 |
 | This skill: free checks, one enrichment, one decision call, research under the line | 6 decision calls, 1 research run | 0 of 8 |

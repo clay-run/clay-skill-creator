@@ -61,6 +61,7 @@ the output.
 
 | Input | What the installer supplies | If it is missing |
 |---|---|---|
+| **A signed-in Clay CLI** | `clay login` already done on this machine | no default, and the Clay MCP connector cannot substitute. Step 0 pulls the live search-field metadata (`clay search filters-mode fields`), and no connector tool exposes it; without that pull there is nothing to translate the axes against, and the skill forbids recalling taxonomy values from memory. On a connector-only session say so and stop at Step 0 |
 | **The account axis** | what kind of company: industry, size, geography, revenue, funding, ownership | no default. Take it **verbatim**, including the parts that will not survive |
 | **The persona axis** | who inside it: titles, seniority, function, tenure | no default |
 | **The non-firmographic qualifiers** | tech stack, growth, funding stage, "enterprise-ready", "similar to our best customers" | collect these **explicitly** rather than letting them arrive as adjectives — they need pricing rather than filtering, and that is the finding |

@@ -603,8 +603,19 @@ def validate(root: str, action_catalog: dict | None = None) -> dict:
         # `clay-table-handover-check` and `clay-lead-list-onboarding`, two of the skills this check
         # exists for. Case-sensitive `clay ` + a lowercase word is close enough to a command: prose
         # says "Clay" capitalised, and across ~700 matches in this library exactly one was prose.
+        #
+        # TWO WAYS TO SATISFY IT, and the check must accept both or it nags the authors who complied.
+        # The finding's own text offers the alternative — "if this skill genuinely requires the CLI,
+        # say THAT instead, in the declared inputs" — so a skill that has done exactly that must
+        # stand the check down. The first version only recognised the Transport block, which meant
+        # `icp-matrix-builder` and `confidence-gated-routing` reported it forever: they cannot carry
+        # the block (neither runs on the connector at all) and had written the declaration instead.
+        # A check that cannot see its own second branch is a check that trains people to ignore it.
+        _declares_cli_only = re.search(
+            r"(?is)\|[^|\n]*signed-in Clay CLI[^|\n]*\|.*?\|[^|\n]*cannot substitute", body)
         if re.search(r"(?<![A-Za-z])clay [a-z][a-z-]*", body) and \
-           "A missing `clay` command does NOT mean Clay is unavailable" not in body:
+           "A missing `clay` command does NOT mean Clay is unavailable" not in body and \
+           not _declares_cli_only:
             add("cli_only_without_transport_note", "report",
                 "this skill tells the agent to run `clay` commands but never says the Clay MCP "
                 "connector is an equally valid surface. An agent reaching Clay over the connector "
