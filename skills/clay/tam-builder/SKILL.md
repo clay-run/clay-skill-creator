@@ -284,11 +284,53 @@ Hand the list on: `build-prospect-list` finds the buyers at these accounts,
 `account-tier-scoring` tiers them, `enrich-account-list` fills them out. This play sizes and
 enumerates; it does not enrich, score or contact.
 
+## Representative output
+
+Invented numbers in the real shape. Five slices rather than two, because the verdict ladder is the
+deliverable: one slice exhausted, one truncated and subdivided, one abandoned on budget.
+
+### The figure, with its status
+
+**At least 846 companies match this ICP — a LOWER BOUND, not a TAM.** Four of five slices are
+exhaustively enumerated; slice C is not, so the true population is larger by an unmeasured amount.
+
+### Coverage receipt
+
+| Slice | Criteria | Rows | `hasMore` at stop | `exhaustionReason` | Verdict |
+|---|---|---|---|---|---|
+| A | DACH · software · 200–500 staff | 312 | false | `no_more_results` | **exhausted** — every match counted |
+| B | DACH · software · 501–1,000 staff | 500 | false | `query_limit` | **truncated** — subdivided into B1 and B2 |
+| B1 | DACH · software · 501–750 staff | 188 | false | `no_more_results` | **exhausted** |
+| B2 | DACH · software · 751–1,000 staff | 206 | false | `no_more_results` | **exhausted** |
+| C | DACH · software · 1,001–2,000 staff | 140 | **true** | — | **incomplete** — the call budget stopped the run, not the iterator. Not subdivided: sub-slices of C would re-return rows already paid for, and the iterator cannot be replayed to identify the overlap |
+| | **counted** | **846** | | | A + B1 + B2 + C |
+
+Slice B's own 500 rows are discarded, not added: it was capped, so its sub-slices replace it. Counting
+B and its children both would double every row.
+
+### Spend and exclusions
+
+**Spend.** 1,346 search rows consumed (846 counted + B's 500 discarded) · 0 credits, no enrichment or
+validation ran · `periodQuota.remaining` after: 8,654 of 10,000.
+
+**Excluded, counted, never silently dropped.** `identity_unresolved`: 7 records across A and B2 sharing
+three domains — held out of the count and listed separately. 4 records carry no domain and are kept
+with the field empty. 12 records are the local arm of a group headquartered outside DACH: they satisfy
+`is_headquarters = true` on their regional location record while failing the intent, and are flagged
+rather than removed, because whether they belong is the installer's call and not this skill's.
+
 ## What this skill does not claim
 
 - Slice enumeration verified on single slices; the multi-slice partition loop and the truncation rate are unexercised.
 - The truncated-result branch of the verdict ladder has never been triggered against a live response.
 - People-side TAM is out of scope for this version and not claimed.
+- **On a connector-only session the figure can only ever be a floor.** Where Clay reaches the agent
+  over the MCP connector rather than the CLI, the search surface returns `hasMore` but neither
+  `exhaustionReason` nor `periodQuota`. No slice can be graded `exhausted` there, because the field
+  that separates `no_more_results` from `query_limit` does not exist — so every figure is a lower
+  bound by construction, and the allowance half of the Step 3 quote cannot be filled. Page size is
+  also fixed at 20 with no limit parameter, so the row budget in Step 3 and the worked example below
+  cost an order of magnitude more calls. Verified on a live connector-only run, 2026-12-11.
 
 ## What good looks like
 
