@@ -31,6 +31,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -572,6 +573,136 @@ def validate(root: str, action_catalog: dict | None = None) -> dict:
                     f"two verdicts\" — and let the rows say what happened in words. Lowercase "
                     f"literal values an installer configured are fine and do not trip this",
                     ROOT_FILE)
+
+        # 2d-iii — A SKILL THAT CALLS THE CLI MUST SAY THE CLI IS NOT THE ONLY SURFACE.
+        #
+        # Clay reaches an agent two ways: the `clay` CLI, and the Clay MCP connector. Every skill
+        # here is written against the CLI, and the failure that causes is not subtle. Measured on 12
+        # skills across three clients: an agent on the connector runs the Step 0 `clay whoami`, reads
+        # `clay: command not found`, and concludes CLAY IS UNAVAILABLE — then stops, on skills that
+        # would otherwise have completed. `find-work-email` runs clean on the connector; a user
+        # following its own Step 0 literally would never find that out.
+        #
+        # The fix is one paragraph, identical in every skill, saying three things: a missing `clay`
+        # command is not a verdict on Clay; each step names an OUTCOME and the command under it is
+        # one route to it; and a surface with no tool for a step stops and says so rather than
+        # substituting. After adding it, 12/12 recognised the connector and 0/12 fabricated a value.
+        #
+        # REPORT, NEVER BLOCK, and the asymmetry is deliberate. A skill can legitimately require the
+        # CLI — the connector has no table, workflow-authoring, credits or approvals surface, so
+        # roughly a third of this library genuinely cannot run on it. Blocking would force those
+        # authors to claim a portability they do not have. What they SHOULD do is say which they
+        # need; what this check will not do is decide that for them.
+        #
+        # Keyed on the literal sentence rather than the heading, because the heading is cosmetic and
+        # the sentence is the thing that changes the agent's behaviour. A skill that writes its own
+        # equivalent wording and not this one will trip the check; that is the accepted cost of not
+        # running a classifier over prose.
+        # Unanchored on purpose. The first version anchored to line start and missed the commonest
+        # shape there is — a command inside a sentence, "Run `clay whoami`." — which silently exempted
+        # `clay-table-handover-check` and `clay-lead-list-onboarding`, two of the skills this check
+        # exists for. Case-sensitive `clay ` + a lowercase word is close enough to a command: prose
+        # says "Clay" capitalised, and across ~700 matches in this library exactly one was prose.
+        #
+        # TWO WAYS TO SATISFY IT, and the check must accept both or it nags the authors who complied.
+        # The finding's own text offers the alternative — "if this skill genuinely requires the CLI,
+        # say THAT instead, in the declared inputs" — so a skill that has done exactly that must
+        # stand the check down. The first version only recognised the Transport block, which meant
+        # `icp-matrix-builder` and `confidence-gated-routing` reported it forever: they cannot carry
+        # the block (neither runs on the connector at all) and had written the declaration instead.
+        # A check that cannot see its own second branch is a check that trains people to ignore it.
+        _declares_cli_only = re.search(
+            r"(?is)\|[^|\n]*signed-in Clay CLI[^|\n]*\|.*?\|[^|\n]*cannot substitute", body)
+        if re.search(r"(?<![A-Za-z])clay [a-z][a-z-]*", body) and \
+           "A missing `clay` command does NOT mean Clay is unavailable" not in body and \
+           not _declares_cli_only:
+            add("cli_only_without_transport_note", "report",
+                "this skill tells the agent to run `clay` commands but never says the Clay MCP "
+                "connector is an equally valid surface. An agent reaching Clay over the connector "
+                "has no `clay` command: it reads `command not found` at your first step, concludes "
+                "Clay is unavailable, and stops — on a skill that would have completed. Measured "
+                "across 12 skills and three clients, that is the single commonest way a working "
+                "skill looks broken. Add the standard `## Transport` section (copy it from any "
+                "patched skill in this repo) directly after the frontmatter. If this skill "
+                "genuinely requires the CLI — it builds a workflow, reads a table's columns, needs "
+                "credits or approvals — say THAT instead, in the declared inputs, so the installer "
+                "learns it before they start a run rather than at your Step 0", ROOT_FILE)
+
+        # 2d-iv — THE DECLARED MECHANISM MUST MATCH WHAT THE SKILL ACTUALLY DOES.
+        #
+        # `mechanism` drives which skills the marketplace shows a connector-only user, so a wrong
+        # value is not a tidiness problem: it is a skill that cannot run being offered to someone who
+        # cannot run it. Audited across the library, the field disagreed with observable behaviour in
+        # 13 of 89 skills, and 7 of those erred the dangerous way — declaring `functions` or nothing
+        # at all while calling `clay workflows create`.
+        #
+        # Only the dangerous direction reports. A skill declaring `workflow` that authors nothing is
+        # conservative: it gets filtered out of a connector-only view it could have served, which
+        # costs reach and nothing else. Reporting both directions would bury the seven that matter
+        # under six that do not.
+        # `workflow_declared_without_build_step` below already BLOCKS the conservative direction —
+        # declared workflow, body reads otherwise. This is its complement, and it reports rather than
+        # blocks for the reason above: understating is a reach problem, overstating is a broken run.
+        #
+        # SCANNED FOR INTENT, NOT FOR COMMANDS, and that distinction is the whole lesson here. The
+        # first version of this check matched `clay workflows create` and friends. Six readers then
+        # took the library a batch each and read every file, and the misses were unanimous in shape:
+        # Clay authoring stated in prose, or with a different noun, or inside a script.
+        #   confidence-gated-routing — "Writes: a new draft Clay Workflow in the installer's
+        #     workspace". Its only CLI verbs are `clay whoami` and `clay workflows runs`.
+        #   clay-lead-gen-machine — "builds live workflows". Contains no `clay` command at all.
+        #   campaign-angle-finder — "this adds seven columns to <the table you named>", declared
+        #     `logic-only`, which is the most connector-safe value in the taxonomy.
+        #   outbound-play-builder — the creation is `clay("workflows", "create", ...)` in argv form
+        #     inside scripts/build_workflow.py, invisible to any scan of SKILL.md.
+        #
+        # So: union of signals, across the body AND the package's scripts, and the finding is worded
+        # as a prompt for review rather than a verdict. Reading the `**Writes**` declaration alone is
+        # not enough either — gunner-park has none, and clay-lead-gen-machine's names a CSV while its
+        # workflow creation sits three sections away. No mechanical check is reliable on prose; this
+        # one is calibrated to over-report and say so, because a false positive costs a glance and a
+        # false negative ships a skill to someone who cannot run it.
+        authoring_signals: list[tuple[str, str]] = []
+        scan = body
+        try:
+            for sp in sorted(glob.glob(os.path.join(root, "scripts", "*"))):
+                if os.path.isfile(sp):
+                    with open(sp, encoding="utf-8", errors="replace") as fh:
+                        scan += "\n" + fh.read()
+        except OSError:
+            pass                                  # an unreadable script is not the creator's finding
+        for pat, what in (
+            (r"clay (?:workflows (?:create|nodes|graph|triggers|publish|code)|routines create)",
+             "a CLI authoring command"),
+            (r"""clay\(\s*["']workflows["']\s*,\s*["'](?:create|nodes|triggers)["']""",
+             "an argv-form authoring call in a script"),
+            (r"(?i)\badds?\s+(?:\w+\s+)?(?:columns?|fields?)\s+to\b", "a declared column or field write"),
+            (r"(?i)\b(?:new|a)\s+draft\s+Clay\s+Workflow\b", "a declared new workflow"),
+            (r"(?i)\bbuilds?\s+(?:live\s+)?(?:a\s+|the\s+)?Clay\s+[Ww]orkflows?\b", "prose that builds a workflow"),
+            (r"(?i)\bcreates?\s+a\s+workflow\s+in\s+your\s+Clay\s+workspace\b", "prose that creates a workflow"),
+            (r"(?i)\bclay audiences fields create\b", "an Audiences field creation"),
+        ):
+            if re.search(pat, scan):
+                authoring_signals.append((pat, what))
+        authors = authoring_signals[0] if authoring_signals else None
+        declared_m = re.search(r"(?im)^mechanism:\s*([a-z-]+)\s*$", body)
+        declared = declared_m.group(1).strip().lower() if declared_m else ""
+        if authors and declared != "workflow":
+            shown = f"`mechanism: {declared}`" if declared else "no `mechanism` at all"
+            seen = "; ".join(sorted({w for _, w in authoring_signals}))
+            add("mechanism_understates_authoring", "report",
+                f"this skill declares {shown}, but it reads as though it AUTHORS something in the "
+                f"installer's Clay workspace — found {seen}. The Clay MCP connector can RUN a "
+                f"registered workflow and cannot BUILD one, and it has no table, column or field "
+                f"surface at all; the marketplace reads `mechanism` to decide whether to offer a "
+                f"skill to a connector-only user. Declared as anything but `workflow`, a skill that "
+                f"builds gets offered to people who cannot run it, and they find out at the build "
+                f"step. Either set `mechanism: workflow`, or — if what it needs is a table or a "
+                f"field rather than a workflow, which `mechanism` has no value for — say so in "
+                f"`## Declared inputs` with what happens when it is absent. This check reads prose "
+                f"and is deliberately over-eager: if it has misread you, the authoring wording is "
+                f"worth tightening anyway, because an agent will misread it the same way",
+                ROOT_FILE)
 
         # 2e — the steps that stop must be DECLARED. Reported, never blocking, and only for skills
         # that plainly have a gate to declare.
