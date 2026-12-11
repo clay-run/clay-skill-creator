@@ -99,6 +99,7 @@ your answers to a file, so the next person on your team doesn't have to answer t
 - **Reads** — the account list you supply and the fields you ask for, via Clay enrichment.
 - **Writes** — nothing. The deliverable is handed back to you.
 - **Never** — writes back to the CRM, or enriches a name the resolver flagged ambiguous or acquired.
+- **Halts** — Step 1 spend-approval.
 
 ## Step 0 — Verify Clay is working
 
@@ -163,6 +164,32 @@ identity-mismatch flag`, joined back to the input rows (contacts inherit their
 account's enrichment). Summary: rows in, unique companies, enriched %, honest
 not-founds, unknowns per field, credits measured vs declared. Every input row lands
 somewhere — silent drops are the cardinal sin.
+
+## Representative output
+
+Invented rows. Four of them, because the statuses are the point: a clean row, the honest
+residue, a flagged identity, and a domain that never resolved.
+
+### Enriched account table
+
+| Input identity | Resolved domain | Status | Industry | Headcount band | Ord | Revenue | HQ | Founded | Enriched-at | Identity mismatch |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `northwind.example` | northwind.example | enriched | Logistics and Supply Chain | 201-500 employees | 4 | 25M-75M | US | 2014 | 2026-03-02 | — |
+| `Contoso Analytics` | contoso.example | enriched | unknown | 51-200 employees | 3 | unknown | DE | unknown | 2026-02-27 | — |
+| `fabrikam.example` | fabrikam.example | enriched | Software Development | 1,001-5,000 employees | 6 | 200M-500M | US | 2009 | 2026-03-01 | **flagged** — payload `website` reads `fabrikam-group.example`, review before use |
+| `Adventure Works` | — | ambiguous | — | — | — | — | — | — | — | — |
+
+### Coverage summary
+
+6 input rows → 4 unique companies (2 duplicate-account rows join back) · 3
+enriched · 1 ambiguous, not enriched · unknowns: industry 1, revenue 1, founded 1 · identity
+mismatches 1 of 3 · credits 3 declared, 3 measured.
+
+Three things this table is showing on purpose. The **unknown** column has content — on a real
+list a 100% fill rate means something invented values. The **ordinal** sits beside the band so
+downstream scoring never parses `"51-200 employees"` as the number 1. And the **flagged** row is
+delivered rather than dropped: a wrong-entity match is silent by design, and the cross-check is
+the only thing that makes it visible.
 
 ## What good looks like
 
