@@ -537,6 +537,40 @@ input, what they supply, and what happens if it is missing. That section is what
 portable, and it is the only body section a submission is required to have. All four worked examples
 model it.
 
+**It must also carry the `## Transport` block, verbatim, immediately after the frontmatter and before
+the title — whenever the draft names a `clay` command anywhere in the body or in a script you wrote.**
+That is nearly always. The 24 lines are `references/transport-block.md` — the whole file and nothing
+else, so `cat` it into the draft rather than retyping it, and change not one word. Every skill that
+carries it carries it byte-identically, on purpose: an "improved" wording is how a fleet drifts.
+`SKILL-TEMPLATE.md` in the kit holds the same text with the reasoning around it.
+
+**Why it is not optional.** Clay reaches an agent two ways, and the one your skill was written for is
+not the one most installers have. The Clay MCP connector is 14 tools — search people and companies, add
+data points, query objects, run a routine that already exists — and it has no table,
+workflow-authoring, credits-balance, approvals, app-accounts or action-catalogue surface. Without the
+block, a connector-only agent reads `clay routines run`, concludes Clay is unavailable, and either
+refuses a job it could have done or invents the result. Both were observed in live runs; the second is
+the one that ships a wrong answer with no flag on it.
+
+**Do not show this block on the Step 7 skeleton, and do not ask the creator about it.** It is platform
+text, not one of their decisions — the same rule that keeps `stage_p` and our checker's findings off
+their screen. The one screen they get is for things they can correct.
+
+**When the skill genuinely cannot run without the CLI, the block is not the answer — a declared input
+is.** A skill whose deliverable is a workflow it builds, or a table it writes columns to, has no honest
+connector path. Add the row and say so:
+
+```
+| **A signed-in Clay CLI** | `clay login` already done on this machine | no default, and the Clay MCP
+  connector cannot substitute. Name the step that needs it and stop. |
+```
+
+**And where the output lands is an input, not an assumption.** A draft that writes columns to a table
+must declare the destination, including what happens when there is none — on a connector-only session
+the honest behaviour is to do the work, hand the columns back in the reply, and say plainly that
+nothing was written to Clay.
+
+
 **A file you name, you write — in this step, before anything else happens.** If the draft says *copy
 `references/node-code.md`*, that file exists on disk by the end of Step 5. If you are not going to
 write it, inline the content and name no file. **Never emit a reference to something that does not
@@ -1794,6 +1828,9 @@ stale one. Never reuse the first submission's token, and never treat "they conse
   frontmatter fields outside the six-key block above, which nothing downstream reads.
 - **ALWAYS** write a `## Declared inputs` section covering both workspace handles and business
   context — thresholds, weights, verticals and tool choices are the installer's, never the author's.
+- **ALWAYS** paste the `## Transport` block verbatim, after the frontmatter and before the title, in any
+  draft that names a `clay` command — and never show it on the skeleton or ask the creator about it. A
+  skill with no honest connector path declares a signed-in CLI as an input instead, naming the step.
 - **ALWAYS** derive the full draft before asking anything.
 - **ALWAYS** draft — with gaps if needed. Unanswered items are gaps, not blockers. The only thing that
   must never happen is inventing an answer.

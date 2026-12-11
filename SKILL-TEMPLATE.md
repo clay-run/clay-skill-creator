@@ -76,6 +76,7 @@ to fill in.
 
 The insight: <one bold claim>, then the evidence for it, then what follows from it.
 
+## Transport                <- REQUIRED if the body names a `clay` command. Verbatim. See below.
 ## Declared inputs          <- REQUIRED. See below.
 ## What this skill touches  <- Reads / Writes / Never. Checked.
 ## Step 0 — Check the platform works, and say where the work runs
@@ -289,6 +290,70 @@ above fails the build.
 Keep the body about *decisions*; a body that is mostly field names is a reference file with the
 wrong name. If nothing warrants a reference file, do not create one — `account-tier-scoring` is one
 file and is one of the best skills we have.
+
+## `## Transport` — required whenever the body names a `clay` command
+
+**Your skill will be installed by people who have no CLI.** Clay reaches an agent two ways: the `clay`
+CLI, and the Clay MCP connector — 14 tools, identical on Claude and on ChatGPT, that search people and
+companies, add data points, query objects, and run a routine somebody already registered. What the
+connector cannot do is build one. It has no table, workflow-authoring, credits-balance, approvals,
+app-accounts or action-catalogue surface at all.
+
+**Without this block, a connector-only agent reads `clay routines run` and concludes Clay is missing.**
+That is the observed failure, not a hypothetical one: in live runs the agent either refused a job it
+could have done, or — worse — assembled a plausible answer from nothing and reported it as if the step
+had run.
+
+**So paste the block below verbatim, immediately after the frontmatter and before your title.** It is
+the same 24 lines in every skill that carries it, byte-identical on purpose, so a reader takes it as
+platform behaviour rather than as one author's hedge:
+
+```markdown
+## Transport — read before any step below
+
+This skill's commands are written for the Clay CLI. Clay may instead reach this session over
+the Clay MCP connector.
+
+**A missing `clay` command does NOT mean Clay is unavailable.** Before concluding anything,
+check what Clay tools this session actually has.
+
+Most steps below reach their outcome on either surface. Some may not: the connector has no
+table, workflow-authoring, credits-balance, approvals or action-catalogue surface. A step that
+needs one of those is unavailable there — say which, and stop, rather than guessing.
+
+Every step below names an OUTCOME; the `clay` command written under it is one way to reach
+that outcome, not the only way. If your surface has a tool for that outcome, use it — read
+what each tool says it does rather than matching on its name. Never substitute a different
+function for a named one, and never report a result you did not actually produce.
+
+When a step's tool is unavailable on your surface, what to do depends on what that step is for:
+
+- **A gate** — a check that saves credits, screens bad input, or prices a run before it
+  happens. Say plainly that you could not run it and what it would have caught, then
+  continue. Never claim it passed.
+- **A deliverable** — the step that produces the answer itself. Name the step and stop. There
+  is no honest way to continue without it, and a result produced without it is invented.
+```
+
+**The gate/deliverable split is the whole rule, and it is the part authors get wrong.** A step whose job
+is to *save money or catch bad input* — a credit check, a schema fetch, a sample review — degrades: say
+it could not run, say what it would have caught, continue. A step that *produces the answer* halts.
+Pricing a run is a gate. Finding the emails is a deliverable. Guessing at either is exactly what this
+block exists to prevent.
+
+**Do not rewrite it to fit your skill.** The tempting edit is a line like *"either surface satisfies this
+skill"* — an earlier draft said that, and it is false for any skill with a cost gate. Constraints that
+are yours belong in `## Declared inputs`, not here. A skill that genuinely cannot run without the CLI
+declares it as an input instead:
+
+```
+| **A signed-in Clay CLI** | `clay login` already done on this machine | no default, and the Clay MCP
+  connector cannot substitute. Name the step that needs it and stop. |
+```
+
+**`validate` reports a missing block** as `cli_only_without_transport_note`, and either the block or that
+declared input clears it. `## Declared inputs` is still the only *unconditional* requirement; this one is
+conditional on your body naming a `clay` command — which, for 77 of the 89 skills in the library, it does.
 
 ## Declared inputs — the one section that is required
 
