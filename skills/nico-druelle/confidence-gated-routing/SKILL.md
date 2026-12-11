@@ -14,25 +14,6 @@ description: |
   Do NOT use it to build a prospect list, to tier a static account list for territories, or to write
   outreach.
 ---
-
-## Transport — read before any step below
-
-This skill's commands are written for the Clay CLI. Clay may instead reach this session over
-the Clay MCP connector. **Either surface satisfies this skill.**
-
-**A missing `clay` command does NOT mean Clay is unavailable.** Before concluding anything,
-check what Clay tools this session actually has.
-
-Every step below names an OUTCOME; the `clay` command written under it is one way to reach
-that outcome, not the only way. If your surface has a tool for that outcome, use it — read
-what each tool says it does rather than matching on its name. If your surface has no tool for
-a step, name the step and stop. Never substitute a different function for a named one, and
-never report a result you did not actually produce.
-
-If a step depends on a free local check (DNS, a shell command) that this session cannot run,
-say so plainly, say what it would have caught, and continue — do not halt, and do not claim
-the check passed.
-
 # Confidence-Gated Lead Routing (free checks first, a line under every judgment, research only below it)
 
 **A routing score you cannot put a line under is a guess, and a guess on every row is the most

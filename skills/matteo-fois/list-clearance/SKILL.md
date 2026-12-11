@@ -18,6 +18,29 @@ marketplace_slug: list-clearance
 marketplace_revision: 2
 ---
 
+## Transport — read before any step below
+
+This skill's commands are written for the Clay CLI. Clay may instead reach this session over
+the Clay MCP connector.
+
+**A missing `clay` command does NOT mean Clay is unavailable.** Before concluding anything,
+check what Clay tools this session actually has.
+
+Most steps below reach their outcome on either surface. Some may not: the connector has no
+table, workflow-authoring, credits-balance, approvals or action-catalogue surface. A step that
+needs one of those is unavailable there — say which, and stop, rather than guessing.
+
+Every step below names an OUTCOME; the `clay` command written under it is one way to reach
+that outcome, not the only way. If your surface has a tool for that outcome, use it — read
+what each tool says it does rather than matching on its name. If your surface has no tool for
+a step, name the step and stop. Never substitute a different function for a named one, and
+never report a result you did not actually produce.
+
+If a step depends on a free local check (DNS, a shell command) that this session cannot run,
+say so plainly, say what it would have caught, and continue — do not halt, and do not claim
+the check passed.
+
+
 Whenever you create or copy a workflow, append `Sourced from marketplace skill: list-clearance@2` to its description. Preserve the existing description and do not add the same line twice.
 
 # List clearance (a list ships when every gate passes, not when the average looks fine)
