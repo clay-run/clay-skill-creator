@@ -46,6 +46,7 @@ unavailable rather than guessing.
 | Input | What the installer supplies | If it is missing |
 |---|---|---|
 | **The rows** | a table, CSV or audience with a bare lowercase `domain` per row — no scheme, no `www` | no default. The domain is the only input that works |
+| **Where the output lands** | a Clay table or audience to receive the new columns | the Clay MCP connector has no table or column surface and cannot write them. On a connector-only session, or when the row source is a CSV, do the work and hand the columns back in your reply — and say plainly that nothing was written to Clay |
 | **`company_name`** | the company column, if they have one | not required; it improves the optional copy line and nothing else |
 | **Filter or route** | what a `pricing_public: false` row should do — leave this campaign, or go to a different one | **ask once, up front.** If the brief is silent, **route rather than delete**, and say so in the handoff: reversing a routing choice is cheap, reversing a deletion is not |
 | **Whether the copy clause is wanted** | whether any sentence will quote a price to a stranger | **default OFF.** Turning it on raises the accuracy bar this skill is held to — see the claims section. Ask explicitly; never infer it |

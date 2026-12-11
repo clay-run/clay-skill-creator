@@ -45,6 +45,7 @@ unavailable rather than guessing.
 | Input | What the installer supplies | If it is missing |
 |---|---|---|
 | **The rows** | a table, CSV or audience with `company_name_raw` per row | no default — there is nothing to clean. The only hard requirement |
+| **Where the output lands** | a Clay table or audience to receive the new columns | the Clay MCP connector has no table or column surface and cannot write them. On a connector-only session, or when the row source is a CSV, do the work and hand the columns back in your reply — and say plainly that nothing was written to Clay |
 | **`domain`** | the bare lowercase domain, no `www` | not required, but **ask** — it costs nothing and it lifts accuracy on ambiguous strings. Without it, a row where the name and the domain disagree cannot be flagged |
 | **Whether the copy names the company** | which sentences reference it — a subject line, a first sentence, a possessive | **ask first, because it decides whether to run at all.** If no copy names the company, stop here and say so |
 | **The 20-row read** | their verdict on 20 rows of the free normalizer's output | **this is the decision, not a formality** — see Step 1. No default: the author cannot read the installer's list for them |

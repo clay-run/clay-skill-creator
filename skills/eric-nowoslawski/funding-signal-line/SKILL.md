@@ -50,6 +50,7 @@ unavailable rather than guessing.
 | Input | What the installer supplies | If it is missing |
 |---|---|---|
 | **The rows** | a table, CSV or audience with a bare lowercase `domain` per row — no `www`, no scheme | no default. Domain is the only key that works; a company name alone resolves to the wrong company often enough that the guard exists to catch it |
+| **Where the output lands** | a Clay table or audience to receive the new columns | the Clay MCP connector has no table or column surface and cannot write them. On a connector-only session, or when the row source is a CSV, do the work and hand the columns back in your reply — and say plainly that nothing was written to Clay |
 | **`company_name`** | the company column, if they have one | not required, and used **only** for the abstain log and QA — never for matching |
 | **Which recency window** | how many months old a round may be and still be worth naming | the author used **12 months** and the filter is built around it. Loosening it is what puts a stale round in a first line; say so if they ask for more |
 | **Whether private-equity rounds count** | whether a PE minority stake should read as a raise | **default excluded**, because buying shares from existing holders is not money into the company. Toggleable for a PE-adjacent offer — note the override |
